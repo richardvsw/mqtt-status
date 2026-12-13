@@ -1920,6 +1920,7 @@ html = f'''<!doctype html>
       setInterval(poll, POLL_MS);
     }})();
   </script>
+<script type="module" src="assets/status3d.js?v=1"></script>
 </body>
 </html>
 '''
