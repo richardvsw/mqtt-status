@@ -664,13 +664,23 @@ _save_history(history)
 # (unlike history.json/state.json which hold only the current
 # rolled-up state), then trim anything past LOG_RETENTION_DAYS so the
 # file stays a bounded rolling window instead of growing forever.
+def _slim(line):
+    """Drop the empty fields of a log record (they were most of the file).
+    Everything that reads the log uses .get(), so a missing field reads the same."""
+    rec = json.loads(line)
+    for b in rec.get("brokers", {}).values():
+        for k in [k for k, v in b.items() if k != "reachable" and (v is None or v is False)]:
+            del b[k]
+    return json.dumps(rec, separators=(",", ":")) + "\n"
+
+
 with open(LOG_PATH, "a") as f:
-    f.write(json.dumps({"ts": now, "brokers": brokers}) + "\n")
+    f.write(_slim(json.dumps({"ts": now, "brokers": brokers})))
 
 _log_cutoff_ts = now - LOG_RETENTION_DAYS * 86400
 try:
     with open(LOG_PATH) as _f:
-        _kept_lines = [_line for _line in _f if _line.strip() and
+        _kept_lines = [_slim(_line) for _line in _f if _line.strip() and
                        json.loads(_line).get("ts", 0) >= _log_cutoff_ts]
     with open(LOG_PATH + ".tmp", "w") as _f:
         _f.writelines(_kept_lines)
