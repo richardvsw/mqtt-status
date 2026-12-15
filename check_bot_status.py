@@ -18,6 +18,7 @@ mqtt-status-lxc.timer, every 2 min) -- dropped once this script's own
 identically wherever it runs, leaving no local-only advantage to
 justify running it a second time there.
 """
+from html import escape as _esc
 import json
 import os
 import subprocess
@@ -170,6 +171,9 @@ try:
         meta["last_reply_ts"] = now - pub["last_reply_ago"]
     if pub.get("restart_count") is not None:
         meta["restart_count"] = pub["restart_count"]
+    if pub.get("sources"):
+        meta["sources"] = pub["sources"]
+        meta["sources_ts"] = now
 except Exception as e:
     print(f"public status API unreachable, reporting down: {e}")
     checks["mesh_bot"] = "down"
@@ -525,6 +529,42 @@ for svc in DISPLAY_SERVICES:
           </div>
         </div>''')
 
+_SOURCE_STATE = {"up": ("up", "Tersambung"), "stale": ("warn", "Data lama"),
+                 "down": ("down", "Gangguan"), "unknown": ("warn", "Belum dicek")}
+
+
+def _sources_html():
+    """The outside services the bot answers from, each with its last good sync.
+    Kept apart from the service count: a source being down is not the bot down."""
+    sources = meta.get("sources") or []
+    if not sources:
+        return ""
+    # an old list (bot unreachable) must not keep claiming everything is fine
+    old = now - meta.get("sources_ts", 0) > 30 * 60
+    items = []
+    for src in sources:
+        cls, label = _SOURCE_STATE.get("unknown" if old else src.get("state"), _SOURCE_STATE["unknown"])
+        last = src.get("last_ok")
+        when = f'<span data-ago="{int(last)}">{fmt_duration(now - last)} lalu</span>' if last else "belum pernah sinkron"
+        feeds = str(src.get("feeds", ""))
+        note = "" if cls == "up" else f'<div class="src-sub status {cls}">{label}</div>'
+        items.append(f'''
+      <div class="src">
+        <span class="dot {cls}"></span>
+        <div class="src-main"><div class="src-name">{_esc(feeds[:1].upper() + feeds[1:])}</div>
+          <div class="src-sub">{_esc(str(src.get("label", "")))}</div>
+          <div class="src-sub">{when}</div>{note}</div>
+      </div>''')
+    good = 0 if old else sum(1 for s in sources if s.get("state") == "up")
+    # closed by default; the count stays visible and turns orange if one fails
+    cls = "up" if good == len(sources) else "warn"
+    return f'''<h2 class="section-title">Sumber Data</h2>
+    <details class="panel sources" id="sources">
+      <summary><span class="dot {cls}"></span><span class="src-main"><b>{good}/{len(sources)}</b> sumber tersambung</span><span class="src-arrow">▾</span></summary>
+      <div class="src-grid">{"".join(items)}</div>
+    </details>'''
+
+
 total = len(DISPLAY_SERVICES)
 if up_count == total:
     banner_class, banner_text, banner_icon = "ok", "Semua Layanan Bot Normal", "✓"
@@ -693,6 +733,18 @@ html = f'''<!doctype html>
   .row-left {{ display: flex; align-items: center; gap: .7rem; min-width: 0; }}
   .row-extra {{ color: var(--faint); font-size: .76rem; margin-bottom: .25rem; }}
   .dot {{ position: relative; width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }}
+  .src-grid {{ display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); border-top: 1px solid var(--border); }}
+  .src {{ display: flex; align-items: flex-start; gap: .6rem; padding: .5rem .8rem; min-width: 0; }}
+  .src .dot {{ margin-top: .35rem; flex: none; }}
+  .sources summary {{ display: flex; align-items: center; gap: .7rem; padding: .8rem 1rem; cursor: pointer; list-style: none; font-size: .88rem; }}
+  .sources summary::-webkit-details-marker {{ display: none; }}
+  .src-arrow {{ color: var(--muted); transition: transform .2s; }}
+  .sources[open] .src-arrow {{ transform: rotate(180deg); }}
+  .src-main {{ flex: 1; min-width: 0; }}
+  .src-name {{ font-size: .86rem; font-weight: 600; }}
+  .src-sub {{ color: var(--faint); font-size: .74rem; }}
+  .dot.warn {{ background: #f76707; box-shadow: 0 0 0 3px #ffe8cc; }}
+  .status.warn {{ color: #f76707; }}
   .dot.up {{ background: var(--ok); box-shadow: 0 0 0 3px var(--ok-dim); }}
   .dot.down {{ background: var(--crit); box-shadow: 0 0 0 3px var(--crit-dim); }}
   .host {{ font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: .88rem; }}
@@ -786,9 +838,24 @@ html = f'''<!doctype html>
     </div>
     <div class="sub"><b>{up_count}/{total}</b> layanan normal</div>
     <div class="panel">{"".join(rows)}</div>
+    {_sources_html()}
     {_event_log_html()}
     <footer>Diperbarui {updated_str} · <a href="https://github.com/richardvsw/mqtt-status">Sumber di GitHub</a></footer>
   </div>
+  <script>
+    var box = document.getElementById("sources");
+    if (box) {{
+      try {{ box.open = sessionStorage.getItem("sourcesOpen") === "1"; }} catch (e) {{}}
+      box.addEventListener("toggle", function () {{
+        try {{ sessionStorage.setItem("sourcesOpen", box.open ? "1" : "0"); }} catch (e) {{}}
+      }});
+    }}
+    document.querySelectorAll("[data-ago]").forEach(function (el) {{
+      var s = Math.max(0, Date.now() / 1000 - el.dataset.ago);
+      el.textContent = (s < 90 ? "baru saja" : s < 5400 ? Math.round(s / 60) + " menit lalu"
+        : s < 172800 ? Math.round(s / 3600) + " jam lalu" : Math.round(s / 86400) + " hari lalu");
+    }});
+  </script>
   <div class="daypop-caret" id="daypop-caret"></div>
   <div class="daypop" id="daypop">
     <div class="daypop-head">
