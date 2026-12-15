@@ -241,6 +241,27 @@ async function start() {
   const text = document.createElement('span');
   bubble.append(text, tail);
   view.box.append(bubble);
+
+  // "!" badge beside the bubble: opens a short "about me" card
+  const badge = document.createElement('button');
+  badge.type = 'button';
+  badge.textContent = '!';
+  badge.setAttribute('aria-label', 'Tentang bot');
+  badge.style.cssText = 'position:absolute;right:max(10px,5%);top:2.9rem;z-index:3;width:30px;height:30px;border-radius:50%;border:0;background:#1a73e8;color:#fff;'
+    + 'font:800 1rem/1 system-ui,sans-serif;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.28);';
+  view.box.append(badge);
+  const about = document.createElement('div');
+  about.style.cssText = 'position:fixed;inset:0;z-index:60;display:none;align-items:center;justify-content:center;padding:20px;background:rgba(10,16,30,.45);';
+  about.innerHTML = '<div style="max-width:340px;width:100%;background:#fff;color:#1a2236;border-radius:18px;padding:1.2rem 1.3rem;box-shadow:0 24px 60px -20px #000;font-size:.92rem;line-height:1.55">'
+    + '<b style="display:block;margin-bottom:.45rem;font-size:.76rem;letter-spacing:.14em;text-transform:uppercase;color:#5b6b88">Tentang aku</b>'
+    + '<div>Aku RiV-meshBot, bot Meshtastic Indonesia berbasis <i>meshing-around</i>. Dibuat dan dirawat oleh RiV.</div>'
+    + '<div style="margin-top:.5rem">Awalnya cuma buat cek MQTT: kirim <code>test</code>, kalau dibalas 🟢 berarti MQTT-mu sudah tersambung.</div>'
+    + '<div style="margin-top:.9rem;display:flex;gap:.6rem;align-items:center"><a href="https://meshbot.rivi.my.id/about" style="color:#1a73e8;font-weight:600;font-size:.85rem">Selengkapnya</a>'
+    + '<button type="button" style="margin-left:auto;padding:.5rem 1.1rem;border:0;border-radius:99px;background:#1a73e8;color:#fff;font:600 .85rem system-ui,sans-serif;cursor:pointer">Tutup</button></div></div>';
+  document.body.append(about);
+  badge.addEventListener('click', e => { e.stopPropagation(); about.style.display = 'flex'; });
+  about.addEventListener('click', e => { if (e.target === about || e.target.tagName === 'BUTTON') about.style.display = 'none'; });
+  addEventListener('keydown', e => { if (e.key === 'Escape') about.style.display = 'none'; });
   let lastLine = '', hideAt = 0;
   const say = () => {
     const src = pool();
