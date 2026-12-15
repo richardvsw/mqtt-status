@@ -1606,6 +1606,12 @@ html = f'''<!doctype html>
   .site-name {{ font-weight: 600; font-size: .9rem; }}
   .site-desc {{ color: var(--faint); font-size: .76rem; margin-top: .1rem; }}
   .site-host {{ color: var(--accent); font-size: .78rem; font-family: ui-monospace, "SF Mono", Menlo, monospace; flex-shrink: 0; }}
+  @media (max-width: 640px) {{
+    .site-row {{ flex-direction: column; align-items: flex-start; gap: .5rem; }}
+    .site-main {{ width: 100%; }}
+    .site-desc {{ font-size: .78rem; line-height: 1.4; margin-top: .2rem; }}
+    .site-host {{ display: inline-flex; align-items: center; gap: .3rem; padding: .28rem .7rem; border-radius: 99px; background: var(--surf2); box-shadow: inset 0 0 0 1px var(--border-soft); font-size: .76rem; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }}
+  }}
   .incident-log {{
     background: var(--surf); border: 1px solid var(--border); border-radius: 6px;
     box-shadow: var(--shadow); overflow: hidden;

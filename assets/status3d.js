@@ -91,9 +91,15 @@ async function start() {
       g.font = '700 38px system-ui';
       g.fillText(r.host.split('.')[0], 128, 40);
       g.fillStyle = r.status === 'up' ? css('--muted') || '#888' : tone(r);
-      g.font = '30px system-ui';
       const since = r.row.querySelector('.status')?.textContent.split('·')[1]?.trim();
-      g.fillText(r.status === 'up' ? r.ping || 'aktif' : r.status === 'autherr' ? 'auth ditolak' : since ? `down ${since}` : 'down', 128, 78);
+      const line = r.status === 'up' ? r.ping || 'aktif' : r.status === 'autherr' ? 'auth ditolak' : /belum dikonfirmasi|live check/i.test(since || '') ? 'belum pasti' : since ? `down ${since}` : 'down';
+      // shrink long status text to fit the label instead of letting it clip at the edges
+      let px = 30;
+      g.font = px + 'px system-ui';
+      while (px > 18 && g.measureText(line).width > 240) g.font = (px -= 2) + 'px system-ui';
+      let out = line;
+      while (out.length > 4 && g.measureText(out).width > 240) out = out.slice(0, -2).trimEnd() + '…';
+      g.fillText(out, 128, 78);
       tex.needsUpdate = true;
     };
     return s;
