@@ -882,6 +882,8 @@ html = f'''<!doctype html>
   .event-title {{ font-weight: 600; font-size: .84rem; }}
   .event-msg {{ color: var(--muted); font-size: .78rem; margin-top: .15rem; line-height: 1.4; }}
   footer {{ color: var(--faint); font-size: .78rem; text-align: center; margin-top: 1.5rem; }}
+  .powered {{ display: flex; align-items: center; justify-content: center; gap: .5rem; color: var(--faint); font-size: .76rem; margin: .8rem 0 1.4rem; }}
+  .powered img {{ border-radius: 10px; display: block; }}
   footer a {{ color: var(--muted); text-decoration: none; border-bottom: 1px solid var(--border); }}
   footer a:hover {{ color: var(--text); border-color: var(--muted); }}
 </style>
@@ -904,6 +906,7 @@ html = f'''<!doctype html>
     {_sources_html()}
     {_event_log_html()}
     <footer>Diperbarui {updated_str} · <a href="https://github.com/richardvsw/mqtt-status">Sumber di GitHub</a></footer>
+    <div class="powered">Powered by <img src="assets/powered-by.jpg" alt="Meshtastic Indonesia" title="Meshtastic Indonesia" width="40" height="40"></div>
   </div>
   <script>
     var box = document.getElementById("sources");

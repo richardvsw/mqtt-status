@@ -1650,6 +1650,8 @@ html = f'''<!doctype html>
   .incident-time {{ color: var(--faint); font-variant-numeric: tabular-nums; margin-left: auto; }}
 
   footer {{ color: var(--faint); font-size: .78rem; text-align: center; margin-top: .8rem; }}
+  .powered {{ display: flex; align-items: center; justify-content: center; gap: .5rem; color: var(--faint); font-size: .76rem; margin: .8rem 0 1.4rem; }}
+  .powered img {{ border-radius: 10px; display: block; }}
   footer a {{ color: var(--muted); text-decoration: none; border-bottom: 1px solid var(--border); }}
   footer a:hover {{ color: var(--text); border-color: var(--muted); }}
 </style>
@@ -1681,6 +1683,7 @@ html = f'''<!doctype html>
       </div>
       Commit {commit_sha} · Diperbarui {updated_str} · <a href="https://github.com/richardvsw/mqtt-status">Sumber di GitHub</a>
     </footer>
+    <div class="powered">Powered by <img src="assets/powered-by.jpg" alt="Meshtastic Indonesia" title="Meshtastic Indonesia" width="40" height="40"></div>
   </div>
   <div class="daypop-caret" id="daypop-caret"></div>
   <div class="daypop" id="daypop">
@@ -2170,6 +2173,8 @@ uptime_html = f"""<!doctype html>
   .cal-day:hover:not(.empty):not(.nodata) {{ opacity: .85; transform: scale(1.08); }}
   .note {{ color: var(--faint); font-size: .82rem; }}
   footer {{ color: var(--faint); font-size: .78rem; text-align: center; margin-top: 1.5rem; }}
+  .powered {{ display: flex; align-items: center; justify-content: center; gap: .5rem; color: var(--faint); font-size: .76rem; margin: .8rem 0 1.4rem; }}
+  .powered img {{ border-radius: 10px; display: block; }}
 
   /* Anchored to .cal-month (position:relative) rather than the
      viewport -- see index.html's own .daypop comment for the full
@@ -2235,6 +2240,7 @@ uptime_html = f"""<!doctype html>
     </div>
     <div id="cal-container">{_broker_sections}</div>
     <footer>Diperbarui {uptime_updated_str}</footer>
+    <div class="powered">Powered by <img src="assets/powered-by.jpg" alt="Meshtastic Indonesia" title="Meshtastic Indonesia" width="40" height="40"></div>
   </div>
   <div class="daypop-caret" id="daypop-caret"></div>
   <div class="daypop" id="daypop">
@@ -2517,6 +2523,8 @@ incidents_html = f"""<!doctype html>
   .incident-label {{ font-weight: 600; }}
   .incident-time {{ color: var(--faint); font-variant-numeric: tabular-nums; margin-left: auto; }}
   footer {{ color: var(--faint); font-size: .78rem; text-align: center; margin-top: 1.5rem; }}
+  .powered {{ display: flex; align-items: center; justify-content: center; gap: .5rem; color: var(--faint); font-size: .76rem; margin: .8rem 0 1.4rem; }}
+  .powered img {{ border-radius: 10px; display: block; }}
   footer a {{ color: var(--muted); text-decoration: none; border-bottom: 1px solid var(--border); }}
   footer a:hover {{ color: var(--text); border-color: var(--muted); }}
 </style>
@@ -2529,6 +2537,7 @@ incidents_html = f"""<!doctype html>
     <h1>Riwayat Insiden</h1>
     {"".join(_months_html) if _months_html else '<p class="note">Tidak ada insiden tercatat dalam 90 hari terakhir.</p>'}
     <footer>Menampilkan {LOG_RETENTION_DAYS} hari terakhir · <a href="https://github.com/richardvsw/mqtt-status">Sumber di GitHub</a></footer>
+    <div class="powered">Powered by <img src="assets/powered-by.jpg" alt="Meshtastic Indonesia" title="Meshtastic Indonesia" width="40" height="40"></div>
   </div>
 </body>
 </html>
