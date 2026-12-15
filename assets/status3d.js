@@ -56,23 +56,83 @@ async function start() {
     return confirmed ? css('--ok') || '#2fb344' : css('--crit') || '#d63939';
   };
 
+  const logoTex = new THREE.TextureLoader().load('assets/meshnode-logo.png');
+  logoTex.colorSpace = THREE.SRGBColorSpace;
+  const white = new THREE.Color(0xffffff);
+  const SOFT = (() => {
+    const c = document.createElement('canvas'); c.width = c.height = 64;
+    const g = c.getContext('2d'), f = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+    f.addColorStop(0, '#fff'); f.addColorStop(.4, 'rgba(255,255,255,.85)'); f.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = f; g.fillRect(0, 0, 64, 64);
+    return new THREE.CanvasTexture(c);
+  })();
+
+  // A broker is a small rack of server units with a bezel, drive bays, vents and a
+  // status light that glows in the status colour (green up, orange unconfirmed, red down).
+  // The shared address is a taller rack with the community badge turning above it.
   function server(r, scale) {
     const g = new THREE.Group();
-    const body = new THREE.MeshStandardMaterial({color: 0x7d8799, roughness: .55, metalness: .35});
-    const led = new THREE.MeshBasicMaterial();
-    for (let i = 0; i < 3; i++) {
-      const unit = new THREE.Mesh(new THREE.BoxGeometry(1.1, .3, .8), body);
-      unit.position.y = i * .36;
-      const light = new THREE.Mesh(new THREE.BoxGeometry(.5, .07, .02), led);
-      light.position.set(-.18, i * .36, .41);
-      g.add(unit, light);
-    }
-    const halo = new THREE.Mesh(new THREE.RingGeometry(.85, 1, 40), new THREE.MeshBasicMaterial({side: THREE.DoubleSide, transparent: true, opacity: .7}));
+    const isHub = r.host === ALIAS;
+    const halo = new THREE.Mesh(new THREE.RingGeometry(.85, 1, 48), new THREE.MeshBasicMaterial({side: THREE.DoubleSide, transparent: true, opacity: .7}));
     halo.rotation.x = -Math.PI / 2;
     halo.position.y = -.18;
     g.add(halo);
+    const body = new THREE.MeshStandardMaterial({color: 0x8a94a6, roughness: .45, metalness: .5});
+    const panel = new THREE.MeshStandardMaterial({color: 0x363e4e, roughness: .6, metalness: .3});
+    const slot = new THREE.MeshBasicMaterial({color: 0x151a22});
+    const leds = [], glows = [];
+    const units = isHub ? 0 : 3, W = 1.15, H = .3, D = .85, step = .37;
+    const rack = new THREE.Group();
+    const slab = new THREE.Mesh(new THREE.BoxGeometry(W * 1.28, .06, D * 1.28), new THREE.MeshStandardMaterial({color: 0x2a313e, roughness: .7, metalness: .3}));
+    slab.position.y = -.2;
+    if (!isHub) rack.add(slab);
+    for (let i = 0; i < units; i++) {
+      const u = new THREE.Group();
+      u.position.y = i * step;
+      const shell = new THREE.Mesh(new THREE.BoxGeometry(W, H, D), body);
+      const edge = new THREE.LineSegments(new THREE.EdgesGeometry(shell.geometry), new THREE.LineBasicMaterial({color: 0xffffff, transparent: true, opacity: .28}));
+      const face = new THREE.Mesh(new THREE.BoxGeometry(W * .94, H * .78, .03), panel);
+      face.position.z = D / 2 + .012;
+      u.add(shell, edge, face);
+      for (let k = 0; k < 4; k++) {                        // drive bays
+        const bay = new THREE.Mesh(new THREE.BoxGeometry(.15, H * .5, .02), slot);
+        bay.position.set(-W * .33 + k * .19, 0, D / 2 + .03);
+        u.add(bay);
+      }
+      for (let k = 0; k < 3; k++) {                        // vents
+        const v = new THREE.Mesh(new THREE.BoxGeometry(.2, .018, .02), slot);
+        v.position.set(W * .1, (k - 1) * .07, D / 2 + .03);
+        u.add(v);
+      }
+      const ledMat = new THREE.MeshBasicMaterial({transparent: true});
+      const led = new THREE.Mesh(new THREE.BoxGeometry(.075, .075, .02), ledMat);
+      led.position.set(W * .38, 0, D / 2 + .035);
+      const glow = new THREE.Sprite(new THREE.SpriteMaterial({map: SOFT, transparent: true, depthWrite: false, opacity: .8}));
+      glow.scale.set(.42, .42, 1);
+      glow.position.set(W * .38, 0, D / 2 + .08);
+      glow.raycast = () => {};
+      u.add(led, glow);
+      leds.push(ledMat); glows.push(glow);
+      rack.add(u);
+    }
+    g.add(rack);
+    if (isHub) {                                           // the shared address is not a server: just the community badge
+      halo.visible = false;
+      const fl = new THREE.Group();
+      fl.position.y = 1.15;
+      // the camera looks down at the ring, so tilt the badge to face it; an upright disc would look squashed
+      fl.rotation.x = -Math.atan2(.7, .74);
+      const disc = new THREE.Mesh(new THREE.CircleGeometry(.95, 56), new THREE.MeshBasicMaterial({map: logoTex, transparent: true, side: THREE.DoubleSide}));
+      fl.add(disc);
+      g.add(fl);
+    }
+    // paint() hands over one colour; it goes to every status light and glow
+    const led = {color: {set(c) {
+      for (const m of leds) m.color.set(c);
+      for (const gl of glows) gl.material.color.set(c);
+    }}};
     g.scale.setScalar(scale);
-    g.userData = {r, led, halo};
+    g.userData = {r, led, halo, leds: leds.slice(0, units), glows};
     return g;
   }
 
@@ -125,20 +185,7 @@ async function start() {
     s.position.copy(at);
     l.position.copy(at).add(new THREE.Vector3(0, r === hub ? -.75 : 1.85 * scale, r === hub ? 1.2 : 0));
     spin.add(s, l);
-    if (r === hub) {                       // the community badge floats above the shared address
-      const tex = new THREE.TextureLoader().load('assets/meshnode-logo.png');
-      tex.colorSpace = THREE.SRGBColorSpace;
-      const badge = new THREE.Sprite(new THREE.SpriteMaterial({map: tex, transparent: true, depthTest: false}));
-      badge.scale.set(1.25, 1.25, 1);
-      badge.position.copy(at).add(new THREE.Vector3(0, 2.35, 0));
-      badge.raycast = () => {};
-      badge.renderOrder = 5;
-      spin.add(badge);
-    }
-    // healthy servers breathe out green specks, broken ones throw red ones
-    const fx = sparks(THREE, spin, {count: r.status === 'up' ? 14 : 34, spread: [.55 * scale, .45 * scale],
-      height: r.status === 'up' ? 2.2 : 1.7, speed: r.status === 'up' ? 1 : 2.6, size: r.status === 'up' ? .2 : .24});
-    fx.points.position.set(at.x, .5, at.z);
+    const fx = {points: {visible: false, material: {color: {set() {}}}}, tick() {}};
     servers.push({r, s, l, fx, home: at.clone(), order: servers.length});
   };
   place(hub, new THREE.Vector3(0, 0, 0), 1.15);
@@ -146,17 +193,23 @@ async function start() {
     const a = (i + .5) / ring.length * Math.PI * 2;
     const at = new THREE.Vector3(Math.sin(a) * 5.4, 0, Math.cos(a) * 4.6);
     place(r, at, .9);
-    const from = new THREE.Vector3(0, .2, 0), to = at.clone().setY(.2);
-    const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints([from, to]), new THREE.LineBasicMaterial({transparent: true, opacity: .45}));
-    const packet = new THREE.Mesh(new THREE.BoxGeometry(.22, .14, .16), new THREE.MeshBasicMaterial());
-    // a solid bar over the route in use (plain lines cannot be thick)
-    const tube = new THREE.Mesh(new THREE.CylinderGeometry(.06, .06, from.distanceTo(to), 8), new THREE.MeshBasicMaterial());
-    tube.position.lerpVectors(from, to, .5);
-    tube.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), to.clone().sub(from).normalize());
+    const from = new THREE.Vector3(0, 1.1, 0), to = at.clone().setY(.9);
+    const mid = from.clone().lerp(to, .5).add(new THREE.Vector3(0, 1.5 + from.distanceTo(to) * .12, 0));
+    const curve = new THREE.QuadraticBezierCurve3(from, mid, to);
+    const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints(curve.getPoints(40)), new THREE.LineBasicMaterial({transparent: true, opacity: .45}));
+    // a solid arc over the route in use (plain lines cannot be thick)
+    const tube = new THREE.Mesh(new THREE.TubeGeometry(curve, 40, .045, 8), new THREE.MeshBasicMaterial());
     tube.visible = false;
     spin.add(line, tube);
-    const comets = [comet(THREE, spin), comet(THREE, spin), comet(THREE, spin, .3)];
-    links.push({r, from, to, line, packet, tube, comets, phase: i / ring.length});
+    // three light beads ride each arc; no tails
+    const beads = [0, 1, 2, 3].map(() => {
+      const b = new THREE.Sprite(new THREE.SpriteMaterial({map: SOFT, transparent: true, depthWrite: false}));
+      b.scale.set(.42, .42, 1);
+      b.raycast = () => {};
+      spin.add(b);
+      return b;
+    });
+    links.push({r, from, to, line, curve, tube, beads, comets: [], phase: i / ring.length});
   });
 
   function paint() {
@@ -171,7 +224,7 @@ async function start() {
       const color = used ? css('--accent') || '#066fd1' : tone(k.r);
       k.line.material.color.set(color);
       k.line.material.opacity = used ? 1 : routed ? .2 : .45;
-      k.comets.forEach(c => c.colour(color));
+      k.beads.forEach(b => b.material.color.set(color));
       k.tube.visible = used;
       k.tube.material.color.set(color);
     }
@@ -183,6 +236,7 @@ async function start() {
   let angle = 0, drag = null, moved = 0, picked = null;
   function frame(t) {
     spin.rotation.y = angle;
+    for (const x of servers) x.s.rotation.y = -angle;   // every server keeps facing the viewer while the ring turns
     for (const {r, s} of servers) {
       const bad = r.status !== 'up' && !still;
       s.userData.halo.scale.setScalar(bad ? 1 + .22 * (1 + Math.sin(t * .005)) / 2 : 1);
@@ -194,18 +248,30 @@ async function start() {
       const used = k.r.host === routed;
       // quicker answers travel faster
       const ms = k.r.live?.latency_ms ?? parseInt(k.r.ping, 10);
-      const speed = .0002 + .0006 / (1 + (ms || 500) / 100);
-      const p = (t * speed + k.phase) % 1;
-      // out from the shared address and back; a third one while it is the route
-      k.comets[0].set(k.from, k.to, p, .9, up && !still);
-      k.comets[1].set(k.to, k.from, (p + .5) % 1, .45, up && !still);
-      k.comets[2].set(k.from, k.to, (p + .25) % 1, .9, up && !still && used);
+      const speed = .00007 + .00018 / (1 + (ms || 500) / 100);
+      k.beads.forEach((b, n) => {
+        const on = up && !still;
+        b.visible = on;
+        if (!on) return;
+        const p = (t * speed + k.phase + n / 4) % 1;
+        // even beads travel out from the shared address, odd ones come back, so traffic flows both ways
+        b.position.copy(k.curve.getPoint(n % 2 ? 1 - p : p));
+        b.material.opacity = Math.sin(p * Math.PI) * .95;
+      });
     }
     for (const {s, fx, home, order, r} of servers) {
       // drop into place, then hover
       const k = still ? 1 : Math.min(1, Math.max(0, (t - born - order * 110) / 700));
       const bob = r.status === 'up' && !still ? Math.sin(t * .0017 + order) * .09 : 0;
       s.position.y = home.y + bob + (1 - k) ** 3 * 5;
+      const ud = s.userData;
+      if (!still) {
+                const dead = r.status !== 'up';
+        ud.leds.forEach((m, n) => {                    // healthy lights breathe, a down server flickers
+          m.opacity = dead ? .25 + .6 * Math.max(0, Math.sin(t * .011 + n * 2) * Math.sin(t * .0037 + n)) : .75 + .25 * Math.sin(t * .003 + n + order);
+          ud.glows[n].material.opacity = m.opacity * .8;
+        });
+      }
       fx.points.visible = !still && k === 1;
       fx.tick(t);
     }
