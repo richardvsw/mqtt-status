@@ -6,5 +6,6 @@
   "mqtt4.meshnode.id",
   "mqtt5.meshnode.id",
   "mqtt6.meshnode.id",
-  "mqtt7.meshnode.id"
+  "mqtt7.meshnode.id",
+  "mqtt8.meshnode.id"
 ]
