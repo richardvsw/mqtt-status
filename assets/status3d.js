@@ -1,6 +1,8 @@
 // 3D view of the brokers, added above the list. It reads what the page already
 // shows (confirmed status, latency, uptime) plus the same live check, so it
 // never says more than the list does. Without WebGL the page stays as it was.
+import {radar, sparks, comet} from './fx3d.js';
+
 const LIVE_URL = 'https://meshbot.rivi.my.id/api/public/broker-status';
 const ALIAS = 'mqtt.meshnode.id';   // the shared address in front of the others
 
@@ -21,13 +23,15 @@ if (rows.length) start().catch(e => console.warn('3D view unavailable:', e));
 async function start() {
   const THREE = await import('https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.min.js');
   const renderer = new THREE.WebGLRenderer({antialias: true, alpha: true});
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 
   const box = document.createElement('div');
-  box.className = 'panel';
-  box.style.cssText = 'margin-bottom:1rem;overflow:hidden';
+  box.className = 'view3d';
+  box.style.cssText = 'position:relative;left:50%;transform:translateX(-50%);width:min(100vw,920px);margin:0 0 .4rem';
   const stage = document.createElement('div');
-  stage.style.cssText = 'height:min(80vw,360px)';
+  stage.style.cssText = 'height:min(100vw,440px)';
+  stage.style.maskImage = stage.style.webkitMaskImage = 'radial-gradient(ellipse 74% 68% at 50% 50%,#000 64%,transparent 100%)';
   const note = document.createElement('div');
   note.style.cssText = 'padding:.45rem .8rem .65rem;font-size:.76rem;color:var(--muted);text-align:center';
   note.textContent = 'Geser untuk memutar · ketuk server untuk detail';
@@ -86,9 +90,10 @@ async function start() {
       g.fillStyle = css('--text') || '#888';
       g.font = '700 38px system-ui';
       g.fillText(r.host.split('.')[0], 128, 40);
-      g.fillStyle = css('--muted') || '#888';
+      g.fillStyle = r.status === 'up' ? css('--muted') || '#888' : tone(r);
       g.font = '30px system-ui';
-      g.fillText(r.status === 'up' ? r.ping || 'aktif' : r.status === 'autherr' ? 'auth ditolak' : 'down', 128, 78);
+      const since = r.row.querySelector('.status')?.textContent.split('·')[1]?.trim();
+      g.fillText(r.status === 'up' ? r.ping || 'aktif' : r.status === 'autherr' ? 'auth ditolak' : since ? `down ${since}` : 'down', 128, 78);
       tex.needsUpdate = true;
     };
     return s;
@@ -97,17 +102,33 @@ async function start() {
   const hub = rows.find(r => r.host === ALIAS) || rows[0];
   const ring = rows.filter(r => r !== hub).sort((a, b) => a.host.localeCompare(b.host, 'en', {numeric: true}));
   const servers = [], links = [];
+  const floor = radar(THREE, spin, 6.6, css('--accent') || '#066fd1');
+  const born = performance.now();
+  // the shared address sends out shockwaves
+  const waves = [0, 1, 2].map(() => {
+    const m = new THREE.Mesh(new THREE.RingGeometry(.96, 1, 64),
+      new THREE.MeshBasicMaterial({color: css('--accent') || '#066fd1', transparent: true, side: THREE.DoubleSide, depthWrite: false}));
+    m.rotation.x = -Math.PI / 2;
+    m.position.y = -.12;
+    m.raycast = () => {};
+    spin.add(m);
+    return m;
+  });
   const place = (r, at, scale) => {
     const s = server(r, scale), l = label();
     s.position.copy(at);
-    l.position.copy(at).add(new THREE.Vector3(0, 1.85 * scale, 0));
+    l.position.copy(at).add(new THREE.Vector3(0, r === hub ? -.75 : 1.85 * scale, r === hub ? 1.2 : 0));
     spin.add(s, l);
-    servers.push({r, s, l});
+    // healthy servers breathe out green specks, broken ones throw red ones
+    const fx = sparks(THREE, spin, {count: r.status === 'up' ? 14 : 34, spread: [.55 * scale, .45 * scale],
+      height: r.status === 'up' ? 2.2 : 1.7, speed: r.status === 'up' ? 1 : 2.6, size: r.status === 'up' ? .2 : .24});
+    fx.points.position.set(at.x, .5, at.z);
+    servers.push({r, s, l, fx, home: at.clone(), order: servers.length});
   };
-  place(hub, new THREE.Vector3(0, 0, 0), 1.35);
+  place(hub, new THREE.Vector3(0, 0, 0), 1.15);
   ring.forEach((r, i) => {
-    const a = i / ring.length * Math.PI * 2;
-    const at = new THREE.Vector3(Math.sin(a) * 5, 0, Math.cos(a) * 5);
+    const a = (i + .5) / ring.length * Math.PI * 2;
+    const at = new THREE.Vector3(Math.sin(a) * 5.4, 0, Math.cos(a) * 4.6);
     place(r, at, .9);
     const from = new THREE.Vector3(0, .2, 0), to = at.clone().setY(.2);
     const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints([from, to]), new THREE.LineBasicMaterial({transparent: true, opacity: .45}));
@@ -117,12 +138,14 @@ async function start() {
     tube.position.lerpVectors(from, to, .5);
     tube.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), to.clone().sub(from).normalize());
     tube.visible = false;
-    spin.add(line, packet, tube);
-    links.push({r, from, to, line, packet, tube, phase: i / ring.length});
+    spin.add(line, tube);
+    const comets = [comet(THREE, spin), comet(THREE, spin), comet(THREE, spin, .3)];
+    links.push({r, from, to, line, packet, tube, comets, phase: i / ring.length});
   });
 
   function paint() {
-    for (const {r, s, l} of servers) {
+    for (const {r, s, l, fx} of servers) {
+      fx.points.material.color.set(tone(r));
       s.userData.led.color.set(tone(r));
       s.userData.halo.material.color.set(tone(r));
       l.userData.paint(r);
@@ -132,10 +155,9 @@ async function start() {
       const color = used ? css('--accent') || '#066fd1' : tone(k.r);
       k.line.material.color.set(color);
       k.line.material.opacity = used ? 1 : routed ? .2 : .45;
-      k.packet.material.color.set(color);
+      k.comets.forEach(c => c.colour(color));
       k.tube.visible = used;
       k.tube.material.color.set(color);
-      k.packet.scale.setScalar(used ? 1.7 : 1);
     }
     route.textContent = routed
       ? `mqtt.meshnode.id sekarang ke ${routed.split('.')[0]}`
@@ -143,19 +165,39 @@ async function start() {
   }
 
   let angle = 0, drag = null, moved = 0, picked = null;
-  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   function frame(t) {
     spin.rotation.y = angle;
+    for (const {r, s} of servers) {
+      const bad = r.status !== 'up' && !still;
+      s.userData.halo.scale.setScalar(bad ? 1 + .22 * (1 + Math.sin(t * .005)) / 2 : 1);
+      s.userData.halo.material.opacity = bad ? .45 + .4 * (1 + Math.sin(t * .005)) / 2 : .7;
+    }
+    floor.tick(t);
     for (const k of links) {
       const up = k.r.live ? k.r.live.status === 'up' : k.r.status === 'up';
-      // only the routed link carries data once the route is known
-      k.packet.visible = up && !still && (!routed || k.r.host === routed);
+      const used = k.r.host === routed;
       // quicker answers travel faster
       const ms = k.r.live?.latency_ms ?? parseInt(k.r.ping, 10);
-      const speed = .00012 + .00045 / (1 + (ms || 500) / 100);
+      const speed = .0002 + .0006 / (1 + (ms || 500) / 100);
       const p = (t * speed + k.phase) % 1;
-      k.packet.position.lerpVectors(k.from, k.to, p < .5 ? p * 2 : (1 - p) * 2);
+      // out from the shared address and back; a third one while it is the route
+      k.comets[0].set(k.from, k.to, p, .9, up && !still);
+      k.comets[1].set(k.to, k.from, (p + .5) % 1, .45, up && !still);
+      k.comets[2].set(k.from, k.to, (p + .25) % 1, .9, up && !still && used);
     }
+    for (const {s, fx, home, order, r} of servers) {
+      // drop into place, then hover
+      const k = still ? 1 : Math.min(1, Math.max(0, (t - born - order * 110) / 700));
+      const bob = r.status === 'up' && !still ? Math.sin(t * .0017 + order) * .09 : 0;
+      s.position.y = home.y + bob + (1 - k) ** 3 * 5;
+      fx.points.visible = !still && k === 1;
+      fx.tick(t);
+    }
+    waves.forEach((m, i) => {
+      const p = (t * .00028 + i / 3) % 1;
+      m.scale.setScalar(1 + p * 5.6);
+      m.material.opacity = still ? 0 : .45 * (1 - p);
+    });
     renderer.render(scene, camera);
   }
 
@@ -164,8 +206,8 @@ async function start() {
     renderer.setSize(w, h);
     camera.aspect = w / h;
     // pull back on narrow screens so the whole ring stays in view
-    const d = Math.max(14, 19 / Math.max(.7, camera.aspect));
-    camera.position.set(0, d * .62, d * .82);
+    const d = Math.max(15, 20 / Math.max(.7, camera.aspect));
+    camera.position.set(0, d * .7, d * .74);
     camera.lookAt(0, -.6, 0);
     camera.updateProjectionMatrix();
     frame(performance.now());
@@ -223,7 +265,7 @@ async function start() {
   new IntersectionObserver(([x]) => { seen = x.isIntersecting; }).observe(box);
   renderer.setAnimationLoop(t => {
     if (!seen) return;
-    if (drag == null && !still) angle += Math.min(50, t - last) * .00008;
+    if (drag == null && !still) angle += Math.min(50, t - last) * .00014;
     last = t;
     frame(t);
   });

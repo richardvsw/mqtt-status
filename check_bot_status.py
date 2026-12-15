@@ -889,6 +889,8 @@ html = f'''<!doctype html>
     tickClock();
     setInterval(tickClock, 1000);
   </script>
+<script type="module" src="assets/bg3d.js"></script>
+<script type="module" src="assets/bot3d.js?v=3"></script>
 </body>
 </html>
 '''
