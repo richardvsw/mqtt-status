@@ -125,6 +125,16 @@ async function start() {
     s.position.copy(at);
     l.position.copy(at).add(new THREE.Vector3(0, r === hub ? -.75 : 1.85 * scale, r === hub ? 1.2 : 0));
     spin.add(s, l);
+    if (r === hub) {                       // the community badge floats above the shared address
+      const tex = new THREE.TextureLoader().load('assets/meshnode-logo.png');
+      tex.colorSpace = THREE.SRGBColorSpace;
+      const badge = new THREE.Sprite(new THREE.SpriteMaterial({map: tex, transparent: true, depthTest: false}));
+      badge.scale.set(1.25, 1.25, 1);
+      badge.position.copy(at).add(new THREE.Vector3(0, 2.35, 0));
+      badge.raycast = () => {};
+      badge.renderOrder = 5;
+      spin.add(badge);
+    }
     // healthy servers breathe out green specks, broken ones throw red ones
     const fx = sparks(THREE, spin, {count: r.status === 'up' ? 14 : 34, spread: [.55 * scale, .45 * scale],
       height: r.status === 'up' ? 2.2 : 1.7, speed: r.status === 'up' ? 1 : 2.6, size: r.status === 'up' ? .2 : .24});

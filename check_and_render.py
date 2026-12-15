@@ -1948,8 +1948,8 @@ html = f'''<!doctype html>
       setInterval(poll, POLL_MS);
     }})();
   </script>
-<script type="module" src="assets/bg3d.js"></script>
-<script type="module" src="assets/status3d.js?v=3"></script>
+<script type="module" src="assets/bg3d.js?v=2"></script>
+<script type="module" src="assets/status3d.js?v=4"></script>
 </body>
 </html>
 '''
@@ -2423,7 +2423,7 @@ uptime_html = f"""<!doctype html>
       renderWindow();
     }})();
   </script>
-<script type="module" src="assets/bg3d.js"></script>
+<script type="module" src="assets/bg3d.js?v=2"></script>
 <script type="module" src="assets/uptime3d.js?v=3"></script>
 </body>
 </html>
