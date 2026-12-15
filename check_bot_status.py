@@ -113,6 +113,7 @@ DISPLAY_SERVICES = ["bot"]
 PUBLIC_STATUS_URL = "https://meshbot.rivi.my.id/api/public/status"
 PUBLIC_EVENTS_URL = "https://meshbot.rivi.my.id/api/public/events"
 PUBLIC_API_TIMEOUT = 15
+PUBLIC_ACTIVITY_URL = "https://meshbot.rivi.my.id/api/public/activity"
 
 
 def sh(cmd):
@@ -708,6 +709,25 @@ def _event_log_html():
     <h2 class="section-title">Riwayat Kejadian</h2>
     <div class="event-log">{"".join(blocks)}</div>'''
 
+def _bot_facts():
+    """Most used commands and most active nodes, for the talking bot's sarcasm. Short
+    names only; if the feed is down the bot just falls back to its generic lines."""
+    try:
+        with urllib.request.urlopen(PUBLIC_ACTIVITY_URL, timeout=PUBLIC_API_TIMEOUT) as resp:
+            d = json.load(resp)
+        facts = {
+            "commands": [{"cmd": str(c.get("cmd", ""))[:20], "count": int(c.get("count", 0))}
+                         for c in (d.get("commands") or [])[:4] if c.get("cmd")],
+            "nodes": [{"name": str(n.get("name", ""))[:12], "count": int(n.get("count", 0))}
+                      for n in (d.get("top_nodes") or [])[:4] if n.get("name")],
+        }
+    except Exception as e:
+        print(f"bot facts unavailable: {e}")
+        facts = {"commands": [], "nodes": []}
+    # safe to drop into a <script>: no raw "<" so it can never close the tag
+    return json.dumps(facts, ensure_ascii=False).replace("<", "\\u003c")
+bot_facts_json = _bot_facts()
+
 html = f'''<!doctype html>
 <html lang="id">
 <head>
@@ -1027,8 +1047,9 @@ html = f'''<!doctype html>
     tickClock();
     setInterval(tickClock, 1000);
   </script>
-<script type="module" src="assets/bg3d.js"></script>
-<script type="module" src="assets/bot3d.js?v=3"></script>
+<script>window.BOT_FACTS = {bot_facts_json};</script>
+<script type="module" src="assets/bg3d.js?v=4"></script>
+<script type="module" src="assets/bot3d.js?v=10"></script>
 </body>
 </html>
 '''
