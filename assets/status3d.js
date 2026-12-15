@@ -176,8 +176,8 @@ async function start() {
       k.tube.material.color.set(color);
     }
     route.textContent = routed
-      ? `mqtt.meshnode.id sekarang ke ${routed.split('.')[0]}`
-      : 'mqtt.meshnode.id: tujuan saat ini tidak diketahui';
+      ? `Jalur utama: ${routed.split('.')[0]}`
+      : 'Jalur utama: belum terdeteksi';
   }
 
   let angle = 0, drag = null, moved = 0, picked = null;
