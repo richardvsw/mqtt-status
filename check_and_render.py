@@ -1311,7 +1311,9 @@ def _build_sites_html():
     if not items:
         return ""
     return ('<h2 class="section-title">Situs Komunitas</h2>'
-            '<div class="panel">' + "".join(items) + '</div>')
+            '<details class="panel sites" id="sites"><summary><span class="site-main">'
+            f'<b>{len(items)} situs</b> \u00b7 peta, monitor, dan statistik jaringan Meshtastic Indonesia'
+            '</span><span class="src-arrow">\u25be</span></summary>' + "".join(items) + '</details>')
 
 sites_html = _build_sites_html()
 commit_sha = os.environ.get("GITHUB_SHA", "")[:7] or "local"
@@ -1395,6 +1397,13 @@ html = f'''<!doctype html>
   }}
   .titlebar h1 {{ font-size: 1.2rem; font-weight: 650; margin: 0; letter-spacing: -.2px; }}
   .sub {{ color: var(--muted); font-size: .86rem; margin-bottom: 1.8rem; }}
+  .sites summary {{ display: flex; align-items: center; gap: .7rem; padding: .8rem 1rem; cursor: pointer; list-style: none; font-size: .86rem; }}
+  .sites summary::-webkit-details-marker {{ display: none; }}
+  .sites summary .site-main {{ flex: 1; min-width: 0; display: block; }}
+  .sites .src-arrow {{ color: var(--muted); transition: transform .2s; }}
+  .sites[open] .src-arrow {{ transform: rotate(180deg); }}
+  .sites summary {{ border-bottom: 1px solid var(--border-soft); }}
+  .sites:not([open]) summary {{ border-bottom: none; }}
   .sub b {{ color: var(--text); font-weight: 600; }}
 
   /* No overflow:hidden here either -- same reason as .bars below: it

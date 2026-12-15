@@ -2,26 +2,26 @@
   {
     "name": "Meshnode.id",
     "url": "https://meshnode.id",
-    "desc": "Situs utama komunitas"
+    "desc": "Situs utama komunitas Meshtastic Indonesia"
   },
   {
-    "name": "Peta Node MeshNode Indonesia",
+    "name": "Peta Node MeshNode",
     "url": "https://map.meshnode.id",
-    "desc": "Peta node Meshtastic"
+    "desc": "Peta langsung node se-Indonesia: online, offline, dan paket yang lewat"
   },
   {
-    "name": "Mesh Alfi",
+    "name": "MeshSDR Monitor (Alfi)",
     "url": "https://mesh.alfi.web.id/",
-    "desc": "Situs komunitas"
+    "desc": "Memantau sinyal LoRa Meshtastic lewat RTL-SDR"
   },
   {
     "name": "Meshview Nareswari",
     "url": "https://meshview.nareswari.net",
-    "desc": "Peta, daftar node & statistik jaringan mesh LoRa"
+    "desc": "Peta, daftar node, statistik, dan net mingguan jaringan Indonesia"
   },
   {
-    "name": "Meshnode-ID Monitor (Mtl-Cbt)",
+    "name": "Monitor Mtl-Cbt",
     "url": "https://meshid.clusternet.my.id/",
-    "desc": "Monitor jaringan, situs Mtl-Cbt"
+    "desc": "Status gateway, peta langsung, dan pelacakan node situs Mtl-Cbt"
   }
 ]

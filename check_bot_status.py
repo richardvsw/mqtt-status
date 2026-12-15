@@ -171,6 +171,9 @@ try:
         meta["last_reply_ts"] = now - pub["last_reply_ago"]
     if pub.get("restart_count") is not None:
         meta["restart_count"] = pub["restart_count"]
+    if pub.get("load"):
+        meta["load"] = pub["load"]
+        meta["load_ts"] = now
     if pub.get("sources"):
         meta["sources"] = pub["sources"]
         meta["sources_ts"] = now
@@ -529,6 +532,46 @@ for svc in DISPLAY_SERVICES:
           </div>
         </div>''')
 
+def _load_html():
+    """Radio channel use and MQTT message rate. A tile is left out when its number is missing or old."""
+    ld = meta.get("load") or {}
+    if now - meta.get("load_ts", 0) > 30 * 60:
+        ld = {}
+    tiles = []
+    cu = ld.get("chutil")
+    if cu is not None:
+        cls, word = ("up", "Lancar") if cu < 25 else ("warn", "Ramai") if cu < 40 else ("down", "Padat")
+        tiles.append(f'''
+      <div class="load-tile">
+        <div class="load-name">Pemakaian kanal radio</div>
+        <div class="load-val {cls}">{cu:.1f}<small> %</small></div>
+        <div class="load-bar"><i class="{cls}" style="width:{min(cu, 100):.0f}%"></i></div>
+        <div class="load-sub"><span class="status {cls}">{word}</span> · rata-rata {ld.get("nodes") or "?"} node, per jam</div>
+      </div>''')
+    mq = ld.get("mqtt_per_min")
+    if mq is not None:
+        origin = "dari broker" if ld.get("mqtt_from") == "broker" else "dilihat bot"
+        kinds = ld.get("mqtt_kinds") or {}
+        split = ""
+        if kinds:
+            top = max(sum(kinds.values()), 1)
+            rows = "".join(
+                f'<div class="kind"><span>{k.capitalize()}</span><span class="kind-bar"><i class="{"chat" if k == "chat" else ""}" style="width:{min(v / top * 100, 100):.0f}%"></i></span><b>{v}</b></div>'
+                for k, v in sorted(kinds.items(), key=lambda kv: (kv[0] == "lainnya", -kv[1])))
+            split = f'<div class="kinds">{rows}</div>'
+        tiles.append(f'''
+      <div class="load-tile">
+        <div class="load-name">Trafik MQTT</div>
+        <div class="load-val">{mq:,}<small> pesan/menit</small></div>
+        {split}
+        <div class="load-sub">{origin} · semua jenis paket</div>
+      </div>''')
+    if not tiles:
+        return ""
+    return f'''<h2 class="section-title">Beban</h2>
+    <div class="load-grid">{"".join(tiles)}</div>'''
+
+
 _SOURCE_STATE = {"up": ("up", "Tersambung"), "stale": ("warn", "Data lama"),
                  "down": ("down", "Gangguan"), "unknown": ("warn", "Belum dicek")}
 
@@ -733,6 +776,25 @@ html = f'''<!doctype html>
   .row-left {{ display: flex; align-items: center; gap: .7rem; min-width: 0; }}
   .row-extra {{ color: var(--faint); font-size: .76rem; margin-bottom: .25rem; }}
   .dot {{ position: relative; width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }}
+  .load-grid {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: .7rem; margin-bottom: 1.8rem; }}
+  .load-tile {{ background: var(--surf); border: 1px solid var(--border); border-radius: 6px; box-shadow: var(--shadow); padding: .8rem 1rem; }}
+  .load-name {{ color: var(--muted); font-size: .76rem; }}
+  .load-val {{ font-size: 1.7rem; font-weight: 650; margin: .15rem 0 .3rem; }}
+  .load-val small {{ font-size: .78rem; font-weight: 500; color: var(--muted); }}
+  .load-val.warn {{ color: #f76707; }}
+  .load-val.down {{ color: var(--crit); }}
+  .load-bar {{ height: 6px; background: var(--border); border-radius: 3px; overflow: hidden; margin-bottom: .4rem; }}
+  .load-bar i {{ display: block; height: 100%; border-radius: 3px; background: var(--ok); }}
+  .load-bar i.warn {{ background: #f76707; }}
+  .load-bar i.down {{ background: var(--crit); }}
+  .kinds {{ margin: .2rem 0 .45rem; }}
+  .kind {{ display: flex; align-items: center; gap: .5rem; font-size: .72rem; color: var(--muted); line-height: 1.5; }}
+  .kind > span:first-child {{ width: 4.6rem; flex: none; }}
+  .kind-bar {{ flex: 1; height: 5px; background: var(--border); border-radius: 3px; overflow: hidden; }}
+  .kind-bar i {{ display: block; height: 100%; background: #8aa0b8; border-radius: 3px; }}
+  .kind-bar i.chat {{ background: #1c7ed6; }}
+  .kind b {{ font-weight: 600; color: var(--text, inherit); min-width: 1.6rem; text-align: right; }}
+  .load-sub {{ color: var(--faint); font-size: .72rem; }}
   .src-grid {{ display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); border-top: 1px solid var(--border); }}
   .src {{ display: flex; align-items: flex-start; gap: .6rem; padding: .5rem .8rem; min-width: 0; }}
   .src .dot {{ margin-top: .35rem; flex: none; }}
@@ -838,6 +900,7 @@ html = f'''<!doctype html>
     </div>
     <div class="sub"><b>{up_count}/{total}</b> layanan normal</div>
     <div class="panel">{"".join(rows)}</div>
+    {_load_html()}
     {_sources_html()}
     {_event_log_html()}
     <footer>Diperbarui {updated_str} · <a href="https://github.com/richardvsw/mqtt-status">Sumber di GitHub</a></footer>
