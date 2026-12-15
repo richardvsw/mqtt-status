@@ -1,4 +1,3 @@
-{"ts": 1789542043.282161, "checks": {"mesh_bot": "down", "meshtasticd": "down", "bot": "down"}}
 {"ts": 1789542622.8845139, "checks": {"mesh_bot": "down", "meshtasticd": "down", "bot": "down"}}
 {"ts": 1789543224.6918428, "checks": {"mesh_bot": "down", "meshtasticd": "down", "bot": "down"}}
 {"ts": 1789543828.6457794, "checks": {"mesh_bot": "down", "meshtasticd": "down", "bot": "down"}}
@@ -12721,3 +12720,4 @@
 {"ts": 1797316827.676732, "checks": {"mesh_bot": "up", "meshtasticd": "up", "bot": "up"}}
 {"ts": 1797317424.8641458, "checks": {"mesh_bot": "up", "meshtasticd": "up", "bot": "up"}}
 {"ts": 1797318033.1670618, "checks": {"mesh_bot": "up", "meshtasticd": "up", "bot": "up"}}
+{"ts": 1797318622.8364625, "checks": {"mesh_bot": "up", "meshtasticd": "up", "bot": "up"}}
