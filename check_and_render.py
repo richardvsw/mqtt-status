@@ -1985,6 +1985,15 @@ for _d, _entities in _bot_history.items():
         _merged_history.setdefault(_d, {})[BOT_COMBINED_KEY] = {
             "up": _up_sum, "total": _total_sum, "down": _total_sum - _up_sum,
         }
+# Overall MQTT performance: every broker's day summed into one entry, so
+# the dropdown can show how the whole service did, not just one broker.
+MQTT_OVERALL_KEY = "mqtt-overall"
+MQTT_OVERALL_LABEL = "Keseluruhan MQTT (semua broker)"
+for _d, _hosts in _merged_history.items():
+    _up_sum = sum(_hosts[b].get("up", 0) for b in CLUSTER_BROKERS if b in _hosts)
+    _total_sum = sum(_hosts[b].get("total", 0) for b in CLUSTER_BROKERS if b in _hosts)
+    if _total_sum:
+        _hosts[MQTT_OVERALL_KEY] = {"up": _up_sum, "total": _total_sum, "down": _total_sum - _up_sum}
 history = _merged_history
 
 
@@ -2012,6 +2021,17 @@ def _combined_bot_incidents(d):
     return out
 
 
+def _combined_mqtt_incidents(d):
+    out = []
+    for _b in CLUSTER_BROKERS:
+        for inc in _clip_incidents_to_day(_b, d):
+            inc = dict(inc)
+            inc["label"] = f"{_b}: {inc['label']}"
+            out.append(inc)
+    out.sort(key=lambda x: x["start_clock"])
+    return out
+
+
 def _cal_day_cell(host, d):
     slot = history.get(d, {}).get(host)
     if not slot or slot.get("total", 0) == 0:
@@ -2021,7 +2041,12 @@ def _cal_day_cell(host, d):
     # cls kept for data-status (drives the popover's no-incident-data
     # fallback icon/label -- see the click handler's noDataStyle map) --
     # the VISIBLE color comes from the gradient below, not this bucket.
-    incidents = _combined_bot_incidents(d) if host == BOT_COMBINED_KEY else _clip_incidents_to_day(host, d)
+    if host == BOT_COMBINED_KEY:
+        incidents = _combined_bot_incidents(d)
+    elif host == MQTT_OVERALL_KEY:
+        incidents = _combined_mqtt_incidents(d)
+    else:
+        incidents = _clip_incidents_to_day(host, d)
     if incidents:
         cls = "up" if pct >= 99.5 else ("warn" if pct >= 90 else "down")
         color = _severity_color(pct)
@@ -2098,8 +2123,9 @@ def _broker_section_html(host, is_first):
 
 _upd_dt2, _upd_abbr2, _ = _id_strftime_dmy(now, WIB)
 uptime_updated_str = _upd_dt2.strftime(f"%d {_upd_abbr2} %Y, %H:%M:%S WIB")
-_UPTIME_HOSTS = BROKERS + [BOT_COMBINED_KEY]
+_UPTIME_HOSTS = [MQTT_OVERALL_KEY] + BROKERS + [BOT_COMBINED_KEY]
 _UPTIME_LABELS = {h: h for h in BROKERS}
+_UPTIME_LABELS[MQTT_OVERALL_KEY] = MQTT_OVERALL_LABEL
 _UPTIME_LABELS[BOT_COMBINED_KEY] = BOT_COMBINED_LABEL
 _broker_sections = "".join(_broker_section_html(h, h == _UPTIME_HOSTS[0]) for h in _UPTIME_HOSTS)
 _broker_options = "".join(f'<option value="{h}">{_UPTIME_LABELS[h]}</option>' for h in _UPTIME_HOSTS)
