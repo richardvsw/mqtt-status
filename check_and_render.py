@@ -109,10 +109,22 @@ def fetch_home_broker_status():
     except Exception as e:
         print(f"Home broker-status fetch failed: {e}")
         return {}
-# Edit brokers.json to add/remove brokers -- no code change needed, this
-# file is re-read fresh on every run.
-with open("brokers.json") as _f:
-    BROKERS = json.load(_f)
+# Everything you edit lives in config.json (brokers, notice, sites, bot_notice),
+# re-read fresh on every run. If that file is missing or not valid JSON we say so
+# in the log and carry on with safe defaults, so the page keeps updating.
+_DEFAULT_BROKERS = ["mqtt.meshnode.id"] + [f"mqtt{i}.meshnode.id" for i in range(1, 9)]
+def load_config():
+    try:
+        with open("config.json", encoding="utf8") as _f:
+            cfg = json.load(_f)
+        if not isinstance(cfg, dict):
+            raise ValueError("top level must be an object")
+        return cfg
+    except Exception as e:
+        print(f"config.json problem, using defaults: {e}")
+        return {}
+CONFIG = load_config()
+BROKERS = CONFIG.get("brokers") if isinstance(CONFIG.get("brokers"), list) and CONFIG.get("brokers") else _DEFAULT_BROKERS
 # mqtt.meshnode.id is a DNS failover alias for the cluster, not a node
 # of its own (see the down_reason comment below) -- it stays in
 # BROKERS so it's still polled/tracked/history-logged like any other
@@ -1270,26 +1282,26 @@ else:
 
 _upd_dt, _upd_abbr, _ = _id_strftime_dmy(now, WIB)
 updated_str = _upd_dt.strftime(f"%d {_upd_abbr} %Y, %H:%M:%S WIB")
-# notice.json mirrors brokers.json's own convention -- edit the JSON,
+# The notice text comes from config.json ("notice") -- edit the JSON,
 # no code change needed, re-read fresh every run. Missing file or a
 # blank/absent "text" both mean no banner, so removing the notice
 # once meshnode.id's migration settles is a one-line JSON edit, not a
 # code change. Built OUTSIDE the big html f-string below, not inlined
 # as a nested conditional expression there -- a nested triple-quoted
 # string would prematurely close the outer f'''...''' literal.
-notice_text = load_json("notice.json", {}).get("text", "").strip()
+notice_text = str(CONFIG.get("notice") or "").strip()
 maintenance_banner_html = (
     f'<div class="banner info"><span class="banner-icon">\u2139</span>{notice_text}</div>'
     if notice_text else ""
 )
-# sites.json mirrors brokers.json / notice.json: edit the JSON, no code
+# Sites come from config.json ("sites") -- edit the JSON, no code
 # change needed, re-read fresh every run. A list of {"name","url","desc"}
 # community websites shown in their own section; missing file or an empty
 # list just means the section is omitted. Built OUTSIDE the big html
 # f-string for the same reason as maintenance_banner_html above.
 import html as _html
 def _build_sites_html():
-    sites = load_json("sites.json", [])
+    sites = CONFIG.get("sites", [])
     if not isinstance(sites, list):
         return ""
     items = []
@@ -1948,7 +1960,7 @@ html = f'''<!doctype html>
       setInterval(poll, POLL_MS);
     }})();
   </script>
-<script type="module" src="assets/bg3d.js?v=2"></script>
+<script type="module" src="assets/bg3d.js?v=4"></script>
 <script type="module" src="assets/status3d.js?v=4"></script>
 </body>
 </html>
@@ -2423,7 +2435,7 @@ uptime_html = f"""<!doctype html>
       renderWindow();
     }})();
   </script>
-<script type="module" src="assets/bg3d.js?v=2"></script>
+<script type="module" src="assets/bg3d.js?v=4"></script>
 <script type="module" src="assets/uptime3d.js?v=3"></script>
 </body>
 </html>

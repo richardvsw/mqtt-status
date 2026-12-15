@@ -1,0 +1,43 @@
+{
+  "_help": "The one file to edit. brokers = hosts to monitor. notice = banner on the MQTT status page (empty = none). sites = community sites list. bot_notice = banner on the bot status page (empty = none). Keep it valid JSON: commas between items, no comma after the last one.",
+  "brokers": [
+    "mqtt.meshnode.id",
+    "mqtt1.meshnode.id",
+    "mqtt2.meshnode.id",
+    "mqtt3.meshnode.id",
+    "mqtt4.meshnode.id",
+    "mqtt5.meshnode.id",
+    "mqtt6.meshnode.id",
+    "mqtt7.meshnode.id",
+    "mqtt8.meshnode.id"
+  ],
+  "notice": "Untuk koneksi yang lebih andal, gunakan mqtt.meshnode.id. Alamat ini otomatis diarahkan ke broker yang sedang aktif.",
+  "sites": [
+    {
+      "name": "Meshnode.id",
+      "url": "https://meshnode.id",
+      "desc": "Situs utama komunitas Meshtastic Indonesia"
+    },
+    {
+      "name": "Peta Node MeshNode",
+      "url": "https://map.meshnode.id",
+      "desc": "Peta langsung node se-Indonesia: online, offline, dan paket yang lewat"
+    },
+    {
+      "name": "MeshSDR Monitor",
+      "url": "https://mesh.alfi.web.id/",
+      "desc": "Memantau sinyal LoRa Meshtastic lewat RTL-SDR"
+    },
+    {
+      "name": "Meshview Nareswari",
+      "url": "https://meshview.nareswari.net",
+      "desc": "Peta, daftar node, statistik, dan net mingguan jaringan Indonesia"
+    },
+    {
+      "name": "Monitor Mtl-Cbt",
+      "url": "https://meshid.clusternet.my.id/",
+      "desc": "Status gateway, peta langsung, dan pelacakan node situs Mtl-Cbt"
+    }
+  ],
+  "bot_notice": "Terima kasih untuk semua yang sudah menggunakan RiV-meshBot. Sampai ketemu lagi. 🙏"
+}
