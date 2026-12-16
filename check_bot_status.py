@@ -736,8 +736,19 @@ html = f'''<!doctype html>
 <title>Bot Status</title>
 <meta name="description" content="Status langsung layanan RiV-meshBot">
 <script>
-  setTimeout(function () {{
-    location.replace(location.pathname + "?_=" + Date.now());
+  // Soft refresh (2026-12-16): the old version reloaded the whole page every 60 s, which made it
+  // blink (and rebuilt the 3D scene) even when nothing had changed. Now it only asks for a fresh copy
+  // and reloads when the generator has published a newer one (about every 10 minutes). The live
+  // data on the page keeps updating by itself in between.
+  var PAGE_GEN = {int(now)};
+  setInterval(function () {{
+    fetch(location.pathname + "?_=" + Date.now(), {{ cache: "no-store" }})
+      .then(function (r) {{ return r.text(); }})
+      .then(function (t) {{
+        var m = t.match(/var PAGE_GEN = ([0-9]+);/);
+        if (m && Number(m[1]) !== PAGE_GEN) location.replace(location.pathname + "?_=" + Date.now());
+      }})
+      .catch(function () {{}});
   }}, 60000);
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
