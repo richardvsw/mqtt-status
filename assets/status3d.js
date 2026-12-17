@@ -328,7 +328,7 @@ async function start() {
   async function poll() {
     try {
       const data = await (await fetch(LIVE_URL, {cache: 'no-store'})).json();
-      const fresh = data.checked_at && Date.now() / 1000 - data.checked_at < 900;
+      const fresh = data.checked_at && Date.now() / 1000 - data.checked_at < 150;
       rows.forEach(r => { r.live = fresh ? data.brokers?.[r.host] || null : null; });
       routed = fresh ? data.alias?.backend || null : null;
     } catch { rows.forEach(r => { r.live = null; }); routed = null; }

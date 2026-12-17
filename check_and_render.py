@@ -1201,9 +1201,9 @@ def _proto_chip(name, r):
     return f'<span class="proto p-down">{name} ✗ {why}</span>'
 
 
-def _proto_line(b):
+def _proto_line(b, host=""):
     chips = _proto_chip("Plain", b.get("plain")) + _proto_chip("TLS", b.get("tls"))
-    return f'<div class="proto-line">{chips}</div>' if chips else ""
+    return f'<div class="proto-line" data-proto-host="{host}">{chips}</div>' if chips else ""
 
 
 alias_row = ""
@@ -1258,7 +1258,7 @@ for host in BROKERS:
             down_hosts.append(host)
     uptime_pct = host_uptime_pct(host)
     uptime_label = f"{uptime_pct:.2f} % uptime" if uptime_pct is not None else "belum ada data"
-    proto_html = _proto_line(b)
+    proto_html = _proto_line(b, host)
     row_html = f'''
         <div class="row">
           <div class="row-top">
@@ -1819,7 +1819,7 @@ html = f'''<!doctype html>
         async src="//gc.zgo.at/count.js"></script>
 </head>
 <body>
-  <div class="banner {banner_class}"><span class="banner-icon">{banner_icon}</span>{banner_text}</div>
+  <div class="banner {banner_class}" id="main-banner"><span class="banner-icon">{banner_icon}</span><span id="main-banner-text">{banner_text}</span></div>
   {maintenance_banner_html}
   <div class="wrap">
     <div class="titlebar">
@@ -1827,7 +1827,7 @@ html = f'''<!doctype html>
       <h1>MQTT Status</h1>
       <span class="live-clock" id="live-clock" title="Waktu sekarang (WIB)"></span>
     </div>
-    <div class="sub"><b>{up_count}/{total}</b> broker aktif</div>
+    <div class="sub"><b id="up-count">{up_count}/{total}</b> broker aktif</div>
     <div class="uptime-link"><a href="uptime.html">Lihat riwayat uptime lengkap →</a> · <a href="bot-status.html">Status bot →</a></div>
     <div class="panel">{"".join(rows)}</div>
     <h2 class="section-title">Endpoint DNS Failover</h2>
@@ -2020,7 +2020,7 @@ html = f'''<!doctype html>
     (function () {{
       var LIVE_URL = "https://meshbot.rivi.my.id/api/public/broker-status";
       var POLL_MS = 20000;
-      var LIVE_STALE_SECONDS = 900; // ~25s check interval + generous slack
+      var LIVE_STALE_SECONDS = 150; // ~25s check interval + slack; older than this = fall back to the cron copy
       var PAGE_GENERATED_AT = {int(now)};
       var REASON_LABEL = {{
         dns_error: "DNS gagal resolve", refused: "Koneksi ditolak",
@@ -2052,12 +2052,116 @@ html = f'''<!doctype html>
         }}
       }}
 
+      var MONTHS = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
+      function fmtDate(ts) {{ var d = new Date(ts * 1000 + 7 * 3600 * 1000); return d.getUTCDate() + " " + MONTHS[d.getUTCMonth()] + " " + d.getUTCFullYear(); }}
+      function chip(name, r) {{
+        if (!r) return "";
+        var exp = r.expires, why;
+        if (r.status === "up") {{
+          var cls = "p-up", extra = "", lat = r.latency_ms != null ? " " + r.latency_ms + "ms" : "";
+          if (exp) {{
+            var days = (exp - Date.now() / 1000) / 86400;
+            extra = " \u00b7 exp " + fmtDate(exp);
+            if (days < 14) {{ cls = "p-warn"; extra += " (" + Math.floor(days) + " hari)"; }}
+          }}
+          return '<span class="proto ' + cls + '">' + name + lat + extra + '</span>';
+        }}
+        if (r.status === "auth_error") return '<span class="proto p-down">' + name + ' \u2717 Autentikasi</span>';
+        why = REASON_LABEL[r.reason] || "Down";
+        if (r.reason === "tls_error" && exp) why = (exp < Date.now() / 1000 ? "Sertifikat kedaluwarsa " : "Sertifikat bermasalah, exp ") + fmtDate(exp);
+        return '<span class="proto p-down">' + name + ' \u2717 ' + why + '</span>';
+      }}
+
+      var ORIG = null; // snapshot of the cron-rendered page, restored if the live feed goes away
+
+      function snapshot() {{
+        if (ORIG) return;
+        var banner = document.getElementById("main-banner");
+        ORIG = {{
+          bannerCls: banner.className,
+          bannerIcon: banner.querySelector(".banner-icon").textContent,
+          bannerText: document.getElementById("main-banner-text").innerHTML,
+          count: document.getElementById("up-count").textContent
+        }};
+        document.querySelectorAll(".proto-line").forEach(function (pl) {{ pl.dataset.origHtml = pl.innerHTML; }});
+        document.querySelectorAll(".live-status").forEach(function (el) {{
+          var st = el.parentNode, row = st.closest(".row");
+          st.dataset.origHtml = st.innerHTML;
+          st.dataset.origCls = st.className;
+          st.dataset.origLabel = st.firstChild ? st.firstChild.textContent : "";
+          var dot = row && row.querySelector(".dot");
+          if (dot) dot.dataset.origCls = dot.className;
+        }});
+      }}
+
+      function restore() {{
+        if (!ORIG) return;
+        document.querySelectorAll(".proto-line").forEach(function (pl) {{ if (pl.dataset.origHtml != null) pl.innerHTML = pl.dataset.origHtml; }});
+        document.querySelectorAll(".live-status").forEach(function (el) {{
+          var st = el.parentNode, row = st.closest(".row");
+          if (st.dataset.origHtml != null) {{ st.innerHTML = st.dataset.origHtml; st.className = st.dataset.origCls; }}
+          var dot = row && row.querySelector(".dot");
+          if (dot && dot.dataset.origCls) dot.className = dot.dataset.origCls;
+        }});
+        var banner = document.getElementById("main-banner");
+        banner.className = ORIG.bannerCls;
+        banner.querySelector(".banner-icon").textContent = ORIG.bannerIcon;
+        document.getElementById("main-banner-text").innerHTML = ORIG.bannerText;
+        document.getElementById("up-count").textContent = ORIG.count;
+      }}
+
       function clearAll() {{
         localHasData = false;
+        restore();
         document.querySelectorAll(".live-status").forEach(function (el) {{
-          el.className = "live-status";
-          el.innerHTML = "";
+          if (el.dataset.confirmed != null) {{ el.className = "live-status"; }}
         }});
+      }}
+
+      // 2026-12-17: the server's live check is the primary source now;
+      // the GitHub Actions copy rendered into this page is the fallback
+      // (used whenever the live feed is stale or unreachable).
+      function applyLive(data, age) {{
+        snapshot();
+        var cluster = document.querySelectorAll(".panel")[0].querySelectorAll("[data-live-host]");
+        var downNames = [], authNames = [], upN = 0;
+        cluster.forEach(function (el) {{
+          var host = el.dataset.liveHost;
+          var b = (data.brokers || {{}})[host];
+          var st = el.parentNode, row = st.closest(".row"), dot = row.querySelector(".dot");
+          if (!b) {{
+            // no live info for this host: keep the cron result
+            if (st.dataset.origHtml != null) {{ st.innerHTML = st.dataset.origHtml; st.className = st.dataset.origCls; }}
+            if (dot && dot.dataset.origCls) dot.className = dot.dataset.origCls;
+            if (st.dataset.origCls && st.dataset.origCls.indexOf("up") > -1) upN++;
+            return;
+          }}
+          var pl = row.querySelector(".proto-line");
+          if (pl && (b.plain || b.tls)) pl.innerHTML = chip("Plain", b.plain) + chip("TLS", b.tls);
+          var cls, label;
+          if (b.status === "up") {{ cls = "up"; label = "Aktif"; upN++; }}
+          else if (b.status === "auth_error") {{ cls = "autherr"; label = "Autentikasi Ditolak"; authNames.push(host); }}
+          else {{ cls = "down"; label = REASON_LABEL[b.reason] || "Down"; downNames.push(host); }}
+          var origCls = (st.dataset.origCls || "").replace("status", "").trim();
+          if (cls !== "up" && origCls === cls && st.dataset.origLabel) label = st.dataset.origLabel; // keeps the cron "· 1j 53m" duration
+          var ping = (cls === "up" && b.latency_ms != null) ? ' · <span class="ping ping-lxc">' + b.latency_ms + 'ms</span>' : "";
+          st.className = "status " + cls;
+          st.innerHTML = label + '<span class="live-status" data-live-host="' + host + '" data-confirmed="' + cls + '">' + ping + '</span>';
+          if (dot) dot.className = "dot " + cls;
+        }});
+        var total = cluster.length;
+        document.getElementById("up-count").textContent = upN + "/" + total;
+        var banner = document.getElementById("main-banner");
+        var icon = banner.querySelector(".banner-icon"), text = document.getElementById("main-banner-text");
+        if (upN === total) {{ banner.className = "banner ok"; icon.textContent = "\u2713"; text.textContent = "Semua Broker Beroperasi Normal"; }}
+        else if (upN === 0 && authNames.length === total) {{ banner.className = "banner crit"; icon.textContent = "\u2715"; text.textContent = "Semua Broker Menolak Autentikasi"; }}
+        else if (upN === 0) {{ banner.className = "banner crit"; icon.textContent = "\u2715"; text.textContent = "Semua Broker Down"; }}
+        else {{
+          var parts = [];
+          if (downNames.length) parts.push(downNames.join(", ") + " Down");
+          if (authNames.length) parts.push(authNames.join(", ") + " Autentikasi Ditolak");
+          banner.className = "banner warn"; icon.textContent = "!"; text.textContent = "Gangguan Sebagian \u2014 " + parts.join(", ");
+        }}
       }}
 
       function poll() {{
@@ -2068,29 +2172,7 @@ html = f'''<!doctype html>
             if (age > LIVE_STALE_SECONDS) {{ clearAll(); return; }}
             localCheckedAt = data.checked_at;
             localHasData = true;
-            document.querySelectorAll("[data-live-host]").forEach(function (el) {{
-              var b = (data.brokers || {{}})[el.dataset.liveHost];
-              if (!b) {{ el.className = "live-status"; el.innerHTML = ""; return; }}
-              // Confirmed status classes are "up" / "down" / "autherr" --
-              // live status is "up" / "down" / "auth_error", so treat
-              // anything non-"up" on either side as the same "not up"
-              // bucket for the agree/disagree comparison.
-              var confirmed = el.dataset.confirmed;
-              var confirmedUp = confirmed === "up";
-              var liveUp = b.status === "up";
-              if (confirmedUp === liveUp) {{
-                el.className = "live-status";
-                el.innerHTML = (liveUp && b.latency_ms != null)
-                  ? ' · <span class="ping ping-lxc">' + b.latency_ms + 'ms</span>' : "";
-              }} else if (liveUp) {{
-                el.className = "live-status live-mismatch";
-                el.textContent = "⚠ Live: berhasil (" + fmtAge(age) + ")";
-              }} else {{
-                var reasonText = b.status === "auth_error" ? "Autentikasi ditolak" : (REASON_LABEL[b.reason] || "Down");
-                el.className = "live-status live-mismatch";
-                el.textContent = "⚠ Live: " + reasonText.toLowerCase() + " (" + fmtAge(age) + ")";
-              }}
-            }});
+            applyLive(data, age);
           }})
           .catch(clearAll);
       }}
@@ -2103,7 +2185,7 @@ html = f'''<!doctype html>
     }})();
   </script>
 <script type="module" src="assets/bg3d.js?v=4"></script>
-<script type="module" src="assets/status3d.js?v=11"></script>
+<script type="module" src="assets/status3d.js?v=12"></script>
 </body>
 </html>
 '''

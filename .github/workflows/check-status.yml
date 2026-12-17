@@ -63,6 +63,9 @@ jobs:
           # own restart notifications, so it joins that feed rather than
           # getting its own new topic.
           NTFY_TOPIC_BOT: ${{ secrets.NTFY_TOPIC_BOT }}
+      # 2026-12-17: per-minute history from the dashboard server, appended
+      # to live_history/ (nothing happens if the server is offline).
+      - run: python3 archive_live_history.py
       - name: Commit broker status if changed
         # 2026-08-22: GitHub-hosted runners default to UTC -- TZ here
         # makes the commit's own date/message consistently WIB.
@@ -71,7 +74,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add index.html uptime.html history state.json log.jsonl config.json
+          git add index.html uptime.html history state.json log.jsonl config.json live_history
           if git diff --cached --quiet; then
             echo "no broker changes to publish"
             exit 0
