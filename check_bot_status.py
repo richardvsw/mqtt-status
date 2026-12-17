@@ -718,7 +718,7 @@ def _bot_facts():
         facts = {
             "commands": [{"cmd": str(c.get("cmd", ""))[:20], "count": int(c.get("count", 0))}
                          for c in (d.get("commands") or [])[:4] if c.get("cmd")],
-            "nodes": [{"name": str(n.get("name", ""))[:12], "count": int(n.get("count", 0))}
+            "nodes": [{"name": str(n.get("name", ""))[:24], "count": int(n.get("count", 0))}
                       for n in (d.get("top_nodes") or [])[:4] if n.get("name")],
         }
     except Exception as e:
