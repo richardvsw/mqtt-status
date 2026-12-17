@@ -1543,8 +1543,8 @@ html = f'''<!doctype html>
   .ping {{ font-variant-numeric: tabular-nums; font-weight: 600; }}
   .ping-lxc {{ color: var(--ok); }}
   .ping-ci {{ color: var(--accent); }}
-  .proto-line {{ display: flex; gap: 6px; flex-wrap: wrap; margin: 6px 0 2px 18px; font-size: 12px; }}
-  .proto {{ padding: 1px 8px; border-radius: 999px; border: 1px solid var(--border); color: var(--muted); background: var(--surf); }}
+  .proto-line {{ display: flex; gap: 6px; flex-wrap: wrap; margin: 8px 0 8px 0; font-size: 12px; line-height: 1.4; }}
+  .proto {{ white-space: nowrap; padding: 1px 8px; border-radius: 999px; border: 1px solid var(--border); color: var(--muted); background: var(--surf); }}
   .proto.p-up {{ color: var(--ok); border-color: var(--ok-dim); background: var(--ok-bg); }}
   .proto.p-down {{ color: var(--crit); border-color: var(--crit-dim); background: var(--crit-bg); }}
   /* Ticking freshness ("diperbarui X lalu") lives inline in the footer
