@@ -5,7 +5,7 @@ import {css, still} from './scene3d.js?v=2';
 
 const API = 'https://meshbot.rivi.my.id/api/public/recent-hardware?minutes=60';
 const POP = 650;                          // ms to grow in or shrink out
-const SLOTS = [[-.62, .6], [.62, .6], [-.62, -.5], [.62, -.5]];   // screen corners (x, y from -1 to 1)
+const SLOTS = [[-.66, .6], [.66, .6], [-.66, -.74], [.66, -.74]];   // screen corners (x, y from -1 to 1)
 const start = () => (window.BOT_VIEW ? Promise.resolve(window.BOT_VIEW)
   : new Promise(res => document.addEventListener('bot3d-ready', e => res(e.detail), {once: true})));
 if (document.querySelector('.panel')) boot().catch(e => console.warn('3D hardware view unavailable:', e));
