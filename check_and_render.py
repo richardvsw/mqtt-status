@@ -1118,7 +1118,7 @@ def _proto_chip(name, r):
 
 
 def _proto_line(b):
-    chips = _proto_chip("Plain 1883", b.get("plain")) + _proto_chip("TLS 8883", b.get("tls"))
+    chips = _proto_chip("Plain", b.get("plain")) + _proto_chip("TLS", b.get("tls"))
     return f'<div class="proto-line">{chips}</div>' if chips else ""
 
 
