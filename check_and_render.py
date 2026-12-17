@@ -1188,10 +1188,9 @@ def _proto_chip(name, r):
         cls, extra = "p-up", ""
         if exp:
             days = (exp - time.time()) / 86400
-            extra = f" · exp {_fmt_date_id(exp)}"
             if days < 14:
                 cls = "p-warn"
-                extra += f" ({int(days)} hari)"
+                extra = f" · sisa {int(days)} hari"
         return f'<span class="proto {cls}">{name}{lat}{extra}</span>'
     if r.get("status") == "auth_error":
         return f'<span class="proto p-down">{name} ✗ Autentikasi</span>'
@@ -2061,8 +2060,7 @@ html = f'''<!doctype html>
           var cls = "p-up", extra = "", lat = r.latency_ms != null ? " " + r.latency_ms + "ms" : "";
           if (exp) {{
             var days = (exp - Date.now() / 1000) / 86400;
-            extra = " \u00b7 exp " + fmtDate(exp);
-            if (days < 14) {{ cls = "p-warn"; extra += " (" + Math.floor(days) + " hari)"; }}
+            if (days < 14) {{ cls = "p-warn"; extra = " \u00b7 sisa " + Math.floor(days) + " hari"; }}
           }}
           return '<span class="proto ' + cls + '">' + name + lat + extra + '</span>';
         }}
