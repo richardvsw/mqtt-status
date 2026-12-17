@@ -101,6 +101,33 @@ function build(THREE, kind) {
   return g;
 }
 
+// A little exchange between a board and the bot: a violet packet goes to the bot, the bot
+// answers with a blue one that goes back, and each end pulses when it arrives.
+const BOT_Y = 1.25;            // height of the bot's head in the scene
+const CYCLE = 2800, LEAD = 500, SEND = 900, THINK = 400, REPLY = 900;
+function softTexture(THREE, ring) {
+  const c = document.createElement('canvas');
+  c.width = c.height = 64;
+  const g = c.getContext('2d');
+  if (ring) {
+    g.strokeStyle = '#fff'; g.lineWidth = 5;
+    g.beginPath(); g.arc(32, 32, 26, 0, Math.PI * 2); g.stroke();
+  } else {
+    const f = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+    f.addColorStop(0, '#fff'); f.addColorStop(.35, '#fff'); f.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = f; g.fillRect(0, 0, 64, 64);
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+function fxSprite(THREE, tex, colour) {
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({map: tex, color: colour, depthTest: false, transparent: true, opacity: 0}));
+  sp.renderOrder = 9;
+  sp.raycast = () => {};
+  return sp;
+}
+
 function nameSprite(THREE, text) {
   const c = document.createElement('canvas');
   c.width = 384; c.height = 80;
@@ -131,6 +158,9 @@ async function boot() {
   let boards = [], recent = [], nextSpawn = 0;
   const slots = SLOTS.map(([x, y]) => ({x, y, item: null}));
   const dir = new THREE.Vector3(), target = new THREE.Vector3();
+  const glowTex = softTexture(THREE, false), ringTex = softTexture(THREE, true);
+  const sendColour = new THREE.Color(0x8b6cff), replyColour = new THREE.Color(0x4f8cff);   // the page's violet and blue; green and orange stay for status
+  const from = new THREE.Vector3(), to = new THREE.Vector3();
 
   async function load() {
     if (mock) { boards = sample; return; }
@@ -152,7 +182,16 @@ async function boot() {
     holder.add(model, label);
     holder.scale.setScalar(.001);
     scene.add(holder);
-    slot.item = {board, holder, model, label, born: t, life: 3600 + Math.random() * 2600,
+    const fx = new THREE.Group();
+    const packets = {send: [], reply: []};
+    for (const kind of ['send', 'reply']) for (let i = 0; i < 4; i++) {
+      const sp = fxSprite(THREE, glowTex, kind === 'send' ? sendColour : replyColour);
+      packets[kind].push(sp); fx.add(sp);
+    }
+    const botRing = fxSprite(THREE, ringTex, sendColour), nodeRing = fxSprite(THREE, ringTex, replyColour);
+    fx.add(botRing, nodeRing);
+    scene.add(fx);
+    slot.item = {board, holder, model, label, fx, packets, botRing, nodeRing, born: t, life: 3600 + Math.random() * 2600,
                  turn: (.00035 + Math.random() * .0003) * (Math.random() < .5 ? -1 : 1), phase: Math.random() * 6};
     return true;
   }
@@ -160,8 +199,47 @@ async function boot() {
   function drop(slot) {
     const it = slot.item;
     scene.remove(it.holder);
+    scene.remove(it.fx);
+    it.fx.traverse(o => { o.material?.dispose(); });
     it.holder.traverse(o => { o.geometry?.dispose(); o.material?.map?.dispose(); });
     slot.item = null;
+  }
+
+
+  // where the packet is on its way between the board and the bot (k from 0 to 1), arching upwards
+  function along(k, out, unit, backwards) {
+    const a = backwards ? to : from, b = backwards ? from : to;
+    out.lerpVectors(a, b, k);
+    out.y += Math.sin(Math.PI * k) * unit * 1.1;
+    return out;
+  }
+  const spot = new THREE.Vector3();
+
+  function exchange(it, age, left, unit) {
+    from.copy(it.holder.position);
+    to.set(0, BOT_Y, 0);
+    const c = age - LEAD, start = LEAD + Math.floor(Math.max(0, c) / CYCLE) * CYCLE;
+    const ph = age - start;
+    // no new exchange when it could not finish before the board leaves
+    const live = c >= 0 && it.life - (age - ph) > SEND + THINK + REPLY + 200;
+    const drawTrail = (list, kk, backwards) => list.forEach((sp, i) => {
+      const k = kk - i * .07;
+      if (!live || kk < 0 || kk > 1.0 || k < 0) { sp.material.opacity = 0; return; }
+      sp.position.copy(along(k, spot, unit, backwards));
+      sp.scale.setScalar(unit * (.62 - i * .1));
+      sp.material.opacity = (1 - i * .24) * Math.min(1, kk * 6, (1 - kk) * 6 + .3);
+    });
+    drawTrail(it.packets.send, ph / SEND, false);
+    drawTrail(it.packets.reply, (ph - SEND - THINK) / REPLY, true);
+    const pulse = (sp, at, pos, size) => {
+      const k = (ph - at) / 520;
+      if (!live || k < 0 || k > 1) { sp.material.opacity = 0; return; }
+      sp.position.copy(pos);
+      sp.scale.setScalar(unit * (.5 + size * k));
+      sp.material.opacity = (1 - k) * .85;
+    };
+    pulse(it.botRing, SEND, to, 2.2);                          // the bot received it
+    pulse(it.nodeRing, SEND + THINK + REPLY, from, 1.6);       // the board got the answer
   }
 
   const previous = view.onFrame;
@@ -194,6 +272,7 @@ async function boot() {
       // the screen corner, as a point on the camera's ray at the scene's distance
       dir.set(s.x, s.y, .5).unproject(camera).sub(camera.position).normalize();
       it.holder.position.copy(camera.position).addScaledVector(dir, dist);
+      if (!still) exchange(it, age, left, unit);
     }
   };
 
