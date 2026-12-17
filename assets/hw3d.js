@@ -5,7 +5,7 @@ import {css, still} from './scene3d.js?v=2';
 
 const API = 'https://meshbot.rivi.my.id/api/public/recent-hardware?minutes=60';
 const POP = 650;                          // ms to grow in or shrink out
-const SLOTS = [[-.66, .6], [.66, .6], [-.66, -.74], [.66, -.74]];   // screen corners (x, y from -1 to 1)
+const SLOTS = [[-.58, .6], [.58, .6], [-.58, -.74], [.58, -.74]];   // screen corners (x, y from -1 to 1)
 const start = () => (window.BOT_VIEW ? Promise.resolve(window.BOT_VIEW)
   : new Promise(res => document.addEventListener('bot3d-ready', e => res(e.detail), {once: true})));
 if (document.querySelector('.panel')) boot().catch(e => console.warn('3D hardware view unavailable:', e));
@@ -98,6 +98,11 @@ function build(THREE, kind) {
     usb(-.9, 0); antenna(.88, -.2);
   }
   g.rotation.x = .22;
+  // true-to-life relative size: target length of each board's long side in 25 mm units,
+  // against the model's own length above (so a T-Beam is about twice a Heltec V3)
+  const real = {heltec: [2.0, 2.1], tbeam: [4.1, 2.3], tlora: [2.1, 1.75], tag: [2.2, 1.2], echo: [3.1, 1.35],
+                linux: [3.4, 2.0], promicro: [2.2, 1.9], generic: [2.4, 1.9]}[kind];
+  g.scale.setScalar(real[0] / real[1]);
   return g;
 }
 
@@ -129,22 +134,23 @@ function fxSprite(THREE, tex, colour) {
 }
 
 function nameSprite(THREE, text) {
-  const c = document.createElement('canvas');
-  c.width = 384; c.height = 80;
+  const font = '700 30px system-ui', c = document.createElement('canvas');
   const g = c.getContext('2d');
+  g.font = font;
+  c.width = Math.ceil(g.measureText(text).width) + 28; c.height = 64;
+  g.font = font;                              // resizing the canvas resets the context
   g.textAlign = 'center';
   g.lineJoin = 'round';
-  g.lineWidth = 8;
-  g.font = '700 34px system-ui';
+  g.lineWidth = 7;
   g.strokeStyle = css('--surf', '#fff');
-  g.strokeText(text, 192, 50);
+  g.strokeText(text, c.width / 2, 42);
   g.fillStyle = css('--text', '#222');
-  g.fillText(text, 192, 50);
+  g.fillText(text, c.width / 2, 42);
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
   const mat = new THREE.SpriteMaterial({map: tex, depthTest: false, transparent: true});
   const sprite = new THREE.Sprite(mat);
-  sprite.scale.set(2.5, 2.5 * 80 / 384, 1);
+  sprite.scale.set(c.width / 64 * .85, .85, 1);      // same letter height for every name
   sprite.renderOrder = 10;
   return sprite;
 }
@@ -177,8 +183,9 @@ async function boot() {
     const board = pool[Math.floor(Math.random() * pool.length)];
     recent = [board];
     const holder = new THREE.Group(), model = build(THREE, kindOf(board));
-    const label = nameSprite(THREE, clip(pretty(board).replace(/ (DIY|CORE)$/, ''), 16));
-    label.position.set(0, -1.05, 0);
+    const label = nameSprite(THREE, board.replace(/_/g, ' '));
+    const box = new THREE.Box3().setFromObject(model);          // the label sits just below this model
+    label.position.set(0, box.min.y - .55, 0);
     holder.add(model, label);
     holder.scale.setScalar(.001);
     scene.add(holder);
@@ -249,7 +256,7 @@ async function boot() {
     // visible height / width at the distance of the scene's centre
     const dist = camera.position.distanceTo(target.set(0, view.centerY ?? 0, 0));
     const tall = 2 * dist * Math.tan(camera.fov * Math.PI / 360), wide = tall * camera.aspect;
-    const unit = Math.min(tall, wide) * .125;
+    const size = Math.min(tall, wide), unit = size * .06, pk = size * .125;   // board scale, packet scale
 
     if (still) {                                 // reduced motion: the first four, standing still
       slots.forEach((s, i) => { if (!s.item && boards[i]) spawn(s, t - POP); });
@@ -272,7 +279,7 @@ async function boot() {
       // the screen corner, as a point on the camera's ray at the scene's distance
       dir.set(s.x, s.y, .5).unproject(camera).sub(camera.position).normalize();
       it.holder.position.copy(camera.position).addScaledVector(dir, dist);
-      if (!still) exchange(it, age, left, unit);
+      if (!still) exchange(it, age, left, pk);
     }
   };
 
