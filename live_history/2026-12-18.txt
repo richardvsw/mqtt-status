@@ -1,2 +1,10 @@
 # hosts: mqtt.meshnode.id mqtt1.meshnode.id mqtt2.meshnode.id mqtt3.meshnode.id mqtt4.meshnode.id mqtt5.meshnode.id mqtt6.meshnode.id mqtt7.meshnode.id mqtt8.meshnode.id
 1797526833 u122 u11 u80 a0 u14 u5 a0 u20 u14
+1797526912 d0 u12 u72 a0 u13 u6 a0 u11 u14
+1797526984 u122 u11 u73 a0 u12 u6 a0 u10 u13
+1797527065 d0 u11 u78 a0 u14 u6 a0 u10 u15
+1797527144 u121 u22 u61 a0 u13 u7 a0 u11 u12
+1797527215 u121 u11 u86 a0 u22 u6 a0 u21 u22
+1797527292 d0 u14 u61 a0 u13 u14 a0 u11 u13
+1797527372 d0 u11 u62 a0 u13 u5 a0 u12 u27
+1797527451 d0 u20 u60 a0 u14 u6 a0 u11 u22
