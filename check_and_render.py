@@ -13,6 +13,7 @@ publish" guard that entailed. GitHub Actions is now the sole publisher.
 import json
 import os
 import socket
+import ssl
 import time
 import urllib.request
 from datetime import datetime, timezone, timedelta
@@ -64,6 +65,7 @@ def get_ci_location():
 
 WIB = timezone(timedelta(hours=7))
 MQTT_PORT = 1883
+TLS_PORT = 8883  # 2026-12-17: every broker is now checked plain (1883) AND TLS (8883)
 
 # 2026-09-27: /api/public/broker-status (see public_site.py) already
 # exposes CT104's own live, ~25s-cadence, already-debounced broker
@@ -193,17 +195,22 @@ def _classify_connect_error(exc):
         return "refused"
     if isinstance(exc, (socket.timeout, TimeoutError)):
         return "timeout"
+    if isinstance(exc, ssl.SSLError):
+        return "tls_error"
     return "down"
 
 
-def _mqtt_connect_attempt(host, timeout):
+def _mqtt_connect_attempt(host, timeout, port=MQTT_PORT, tls=False):
     """One real MQTT CONNECT (not just a TCP handshake). Returns "up",
     "auth_error", or "down". Falls back to a plain TCP check when no
     credentials are configured, so this degrades gracefully rather than
     reporting every broker as broken if the env vars are ever missing."""
     if not MQTT_CHECK_USER:
         try:
-            with socket.create_connection((host, MQTT_PORT), timeout=timeout):
+            with socket.create_connection((host, port), timeout=timeout) as _sock:
+                if tls:
+                    with ssl.create_default_context().wrap_socket(_sock, server_hostname=host):
+                        pass
                 return "up", None
         except Exception as e:
             return "down", _classify_connect_error(e)
@@ -237,8 +244,10 @@ def _mqtt_connect_attempt(host, timeout):
                           protocol=mqtt.MQTTv311)
     client.username_pw_set(MQTT_CHECK_USER, MQTT_CHECK_PASS)
     client.on_connect = on_connect
+    if tls:
+        client.tls_set(cert_reqs=ssl.CERT_REQUIRED)  # checks certificate chain and host name
     try:
-        client.connect(host, MQTT_PORT, timeout)
+        client.connect(host, port, timeout)
         client.loop_start()
         waited = 0.0
         while result["status"] is None and waited < timeout:
@@ -254,7 +263,7 @@ def _mqtt_connect_attempt(host, timeout):
     return (result["status"] or "down"), result["reason"]
 
 
-def check_broker(host, timeout=5, retries=CHECK_RETRIES):
+def check_broker(host, timeout=5, retries=CHECK_RETRIES, port=MQTT_PORT, tls=False):
     """A single bad moment on the GitHub Actions runner's own network/DNS
     used to be enough to mark a broker down -- confirmed 2026-08-18: all 5
     brokers failed in the same instant right after latencies had climbed
@@ -278,7 +287,7 @@ def check_broker(host, timeout=5, retries=CHECK_RETRIES):
     last_status = "down"
     last_reason = "down"
     for attempt in range(retries):
-        status, reason = _mqtt_connect_attempt(host, timeout)
+        status, reason = _mqtt_connect_attempt(host, timeout, port, tls)
         if status == "up":
             return "up", round((time.time() - t0) * 1000), None
         if status == "auth_error":
@@ -482,6 +491,16 @@ for host in BROKERS:
         latency_ms = _home_entry.get("latency_ms")
     else:
         raw_status, latency_ms, raw_reason = check_broker(host)  # "up" / "auth_error" / "down"
+    # 2026-12-17: also check the TLS port (8883). A broker is up when EITHER
+    # works (some nodes only offer TLS); both results are kept for display.
+    _plain = {"status": raw_status, "latency_ms": latency_ms, "reason": raw_reason}
+    _t_status, _t_lat, _t_reason = check_broker(host, retries=3, port=TLS_PORT, tls=True)
+    _tls = {"status": _t_status, "latency_ms": _t_lat, "reason": _t_reason}
+    if raw_status != "up":
+        if _t_status == "up":
+            raw_status, latency_ms, raw_reason = "up", _t_lat, None
+        elif _t_status == "auth_error" and raw_status != "auth_error":
+            raw_status, raw_reason = "auth_error", None
     raw_reachable = raw_status == "up"
     st = state.setdefault(host, {"current_outage_start": None, "consecutive_fails": 0, "provisional_start": None})
     st.setdefault("consecutive_fails", 0)
@@ -595,6 +614,8 @@ for host in BROKERS:
         "raw_reachable": raw_reachable,
         "auth_error": confirmed_auth,
         "latency_ms": latency_ms,
+        "plain": _plain,
+        "tls": _tls,
         "current_outage_start": st["current_outage_start"],
         "current_auth_start": st["current_auth_start"],
         "down_reason": st.get("down_reason") if confirmed_down else None,
@@ -850,6 +871,7 @@ DOWN_REASON_LABEL = {
     "refused": "Koneksi Ditolak",
     "timeout": "Timeout",
     "mqtt_rejected": "Ditolak Broker",
+    "tls_error": "Sertifikat TLS Bermasalah",
     "down": "Down",
     "node_desync": "Node Tidak Sinkron",
 }
@@ -1082,6 +1104,24 @@ def day_bar_html(host):
 actions_city = (meta.get("actions_location") or "").split(",")[0]
 
 rows = []
+def _proto_chip(name, r):
+    """One small pill: 'Plain 120ms' / 'TLS 140ms' / 'TLS ✗ Koneksi Ditolak'."""
+    if not r:
+        return ""
+    if r.get("status") == "up":
+        lat = f" {r['latency_ms']}ms" if r.get("latency_ms") is not None else ""
+        return f'<span class="proto p-up">{name}{lat}</span>'
+    if r.get("status") == "auth_error":
+        return f'<span class="proto p-down">{name} ✗ Autentikasi</span>'
+    why = DOWN_REASON_LABEL.get(r.get("reason"), "Down")
+    return f'<span class="proto p-down">{name} ✗ {why}</span>'
+
+
+def _proto_line(b):
+    chips = _proto_chip("Plain 1883", b.get("plain")) + _proto_chip("TLS 8883", b.get("tls"))
+    return f'<div class="proto-line">{chips}</div>' if chips else ""
+
+
 alias_row = ""
 up_count = 0
 down_hosts = []
@@ -1134,12 +1174,14 @@ for host in BROKERS:
             down_hosts.append(host)
     uptime_pct = host_uptime_pct(host)
     uptime_label = f"{uptime_pct:.2f} % uptime" if uptime_pct is not None else "belum ada data"
+    proto_html = _proto_line(b)
     row_html = f'''
         <div class="row">
           <div class="row-top">
             <div class="row-left"><span class="dot {status_class}"></span><span class="host">{host}</span></div>
             <div class="status {status_class}" {down_caveat_title}>{status_label}<span class="live-status" data-live-host="{host}" data-confirmed="{status_class}"></span>{actions_ping_html}</div>
           </div>
+          {proto_html}
           <div class="bars">{day_bar_html(host)}</div>
           <div class="bars-caption row-caption">
             <span>{HISTORY_DAYS} hari lalu</span>
@@ -1501,6 +1543,10 @@ html = f'''<!doctype html>
   .ping {{ font-variant-numeric: tabular-nums; font-weight: 600; }}
   .ping-lxc {{ color: var(--ok); }}
   .ping-ci {{ color: var(--accent); }}
+  .proto-line {{ display: flex; gap: 6px; flex-wrap: wrap; margin: 6px 0 2px 18px; font-size: 12px; }}
+  .proto {{ padding: 1px 8px; border-radius: 999px; border: 1px solid var(--border); color: var(--muted); background: var(--surf); }}
+  .proto.p-up {{ color: var(--ok); border-color: var(--ok-dim); background: var(--ok-bg); }}
+  .proto.p-down {{ color: var(--crit); border-color: var(--crit-dim); background: var(--crit-bg); }}
   /* Ticking freshness ("diperbarui X lalu") lives inline in the footer
      legend below, right next to what each color means -- 2026-09-09,
      moved off its own line at the top (confirmed cluttered/overlapping
@@ -1893,7 +1939,7 @@ html = f'''<!doctype html>
       var PAGE_GENERATED_AT = {int(now)};
       var REASON_LABEL = {{
         dns_error: "DNS gagal resolve", refused: "Koneksi ditolak",
-        timeout: "Timeout", mqtt_rejected: "Ditolak broker", down: "Down"
+        timeout: "Timeout", mqtt_rejected: "Ditolak broker", tls_error: "Sertifikat TLS bermasalah", down: "Down"
       }};
 
       var localCheckedAt = null;
