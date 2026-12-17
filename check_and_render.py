@@ -545,6 +545,12 @@ for host in BROKERS:
     # 2026-12-17: also check the TLS port (8883). A broker is up when EITHER
     # works (some nodes only offer TLS); both results are kept for display.
     _plain = {"status": raw_status, "latency_ms": latency_ms, "reason": raw_reason}
+    if home_driven and isinstance(_home_entry.get("plain"), dict):
+        # the live entry's own status may be the HTTP answer; the plain
+        # MQTT login result is kept separately under "plain"
+        _plain = {"status": _home_entry["plain"].get("status"),
+                  "latency_ms": _home_entry["plain"].get("latency_ms"),
+                  "reason": _home_entry["plain"].get("reason")}
     _t_status, _t_lat, _t_reason = check_broker(host, retries=3, port=TLS_PORT, tls=True)
     _tls = {"status": _t_status, "latency_ms": _t_lat, "reason": _t_reason}
     if _t_status == "up" or _t_reason == "tls_error":
@@ -560,6 +566,11 @@ for host in BROKERS:
         raw_status = "up" if _http["status"] == "up" else "down"
         latency_ms = _http["latency_ms"] if raw_status == "up" else None
         raw_reason = None if raw_status == "up" else _http["reason"]
+        if raw_status == "up" and _plain["status"] != "up" and _t_status != "up" \
+                and "auth_error" in (_plain["status"], _t_status):
+            # EMQX answers, but nobody can log in on either port (login list
+            # missing/out of sync): not usable, so not "Aktif".
+            raw_status, latency_ms, raw_reason = "auth_error", None, None
         home_driven = True
     if _http is None and raw_status != "up":
         if _t_status == "up":
