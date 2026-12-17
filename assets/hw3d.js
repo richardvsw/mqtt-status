@@ -1,12 +1,14 @@
-// The kinds of hardware that contacted the bot in the last hour, one 3D model at a
-// time, switching from one to the next. Shows nothing while nobody has.
-import {stage, css, still} from './scene3d.js?v=2';
+// Board types that contacted the bot in the last hour, drawn as small 3D models in the
+// four corners of the bot's own scene: they appear and disappear at random, one after
+// another, turning slowly while they stay. Shows nothing while no board type is known.
+import {css, still} from './scene3d.js?v=2';
 
 const API = 'https://meshbot.rivi.my.id/api/public/recent-hardware?minutes=60';
-const EVERY = 5200;     // ms each device stays on screen
-const SWAP = 560;       // ms the swap takes
-const panel = document.querySelector('.panel');
-if (panel) boot().catch(e => console.warn('3D hardware view unavailable:', e));
+const POP = 650;                          // ms to grow in or shrink out
+const SLOTS = [[-.62, .6], [.62, .6], [-.62, -.5], [.62, -.5]];   // screen corners (x, y from -1 to 1)
+const start = () => (window.BOT_VIEW ? Promise.resolve(window.BOT_VIEW)
+  : new Promise(res => document.addEventListener('bot3d-ready', e => res(e.detail), {once: true})));
+if (document.querySelector('.panel')) boot().catch(e => console.warn('3D hardware view unavailable:', e));
 
 const kindOf = board => {
   const b = (board || '').toUpperCase();
@@ -99,78 +101,101 @@ function build(THREE, kind) {
   return g;
 }
 
-async function boot() {
-  let list = [], idx = 0, view = null, cur = null, incoming = null, swapAt = 0, lastSwitch = 0;
-  const mock = new URLSearchParams(location.search).has('hwtest');
-  const sample = ['HELTEC_V3', 'LILYGO_TBEAM_S3_CORE', 'TLORA_V2_1_1P6', 'TRACKER_T1000_E', 'T_ECHO', 'PORTDUINO',
-    'NRF52_PROMICRO_DIY', 'RAK4631', ''].map((board, i) => ({name: 'Contoh ' + (i + 1), board, count: i + 2, ago_min: i * 6}));
+function nameSprite(THREE, text) {
+  const c = document.createElement('canvas');
+  c.width = 384; c.height = 80;
+  const g = c.getContext('2d');
+  g.textAlign = 'center';
+  g.lineJoin = 'round';
+  g.lineWidth = 8;
+  g.font = '700 34px system-ui';
+  g.strokeStyle = css('--surf', '#fff');
+  g.strokeText(text, 192, 50);
+  g.fillStyle = css('--text', '#222');
+  g.fillText(text, 192, 50);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  const mat = new THREE.SpriteMaterial({map: tex, depthTest: false, transparent: true});
+  const sprite = new THREE.Sprite(mat);
+  sprite.scale.set(2.5, 2.5 * 80 / 384, 1);
+  sprite.renderOrder = 10;
+  return sprite;
+}
 
-  const same = (a, b) => a && b && a.name === b.name && a.board === b.board;
+async function boot() {
+  const view = await start();
+  const {THREE, camera, scene} = view;
+  const sample = ['HELTEC_V3', 'LILYGO_TBEAM_S3_CORE', 'TLORA_V2_1_1P6', 'TRACKER_T1000_E', 'T_ECHO', 'PORTDUINO',
+    'NRF52_PROMICRO_DIY', 'RAK4631'];
+  const mock = new URLSearchParams(location.search).has('hwtest');
+  let boards = [], recent = [], nextSpawn = 0;
+  const slots = SLOTS.map(([x, y]) => ({x, y, item: null}));
+  const dir = new THREE.Vector3(), target = new THREE.Vector3();
 
   async function load() {
-    let data;
-    if (mock) data = {devices: sample};
-    else data = await fetch(API, {cache: 'no-store'}).then(r => r.ok ? r.json() : null).catch(() => null);
-    if (!data) return;                      // keep showing what we have when the server cannot be reached
-    const next = (data.devices || []).filter(d => d && d.name);
-    const keep = list[idx];
-    list = next;
-    idx = Math.max(0, list.findIndex(d => same(d, keep)));
-    if (!list.length) { if (view) view.box.style.display = 'none'; return; }
-    if (!view) await create();
-    view.box.style.display = '';
-    if (!cur || !same(list[idx], cur.userData.dev)) swapTo(idx, performance.now());
-    else caption();
+    if (mock) { boards = sample; return; }
+    const data = await fetch(API, {cache: 'no-store'}).then(r => r.ok ? r.json() : null).catch(() => null);
+    if (data) boards = (data.boards || []).map(b => b.board).filter(Boolean);   // keeps the last list if the server is unreachable
   }
 
-  async function create() {
-    // sit below the bot's own 3D view: wait (briefly) until that one is on the page
-    for (let i = 0; i < 40 && !document.querySelector('.view3d'); i++) await new Promise(r => setTimeout(r, 100));
-    view = await stage({before: panel, height: 'min(86vw,360px)', hint: '', elevation: .5});
-    const {THREE} = view;
-    view.turn = .00018;
-    view.frameAll({w: 1.55, h: 1.05, look: .2});
-    view.onPick = () => { if (list.length > 1 && !incoming) swapTo((idx + 1) % list.length, performance.now()); };
-    view.onFrame = t => {
-      if (incoming) {
-        const k = Math.min(1, (t - swapAt) / SWAP), e = 1 - Math.pow(1 - k, 3);
-        incoming.scale.setScalar(.001 + e);
-        if (cur) cur.scale.setScalar(Math.max(.001, 1 - e));
-        if (k >= 1) {
-          if (cur) { view.spin.remove(cur); cur.traverse(o => { o.geometry?.dispose(); }); }
-          cur = incoming; incoming = null; lastSwitch = t;
-        }
-      } else if (!still && list.length > 1 && lastSwitch && t - lastSwitch > EVERY) {
-        swapTo((idx + 1) % list.length, t);
-      }
-      if (cur && !incoming) cur.position.y = Math.sin(t * .0016) * .05;
-    };
+  function spawn(slot, t) {
+    // a board type that is not on screen and was not the last one shown, when there is a choice
+    const onScreen = slots.map(s => s.item?.board);
+    let pool = boards.filter(b => !onScreen.includes(b));
+    if (pool.length > 1) pool = pool.filter(b => b !== recent[0]);
+    if (!pool.length) return false;
+    const board = pool[Math.floor(Math.random() * pool.length)];
+    recent = [board];
+    const holder = new THREE.Group(), model = build(THREE, kindOf(board));
+    const label = nameSprite(THREE, clip(pretty(board).replace(/ (DIY|CORE)$/, ''), 16));
+    label.position.set(0, -1.05, 0);
+    holder.add(model, label);
+    holder.scale.setScalar(.001);
+    scene.add(holder);
+    slot.item = {board, holder, model, label, born: t, life: 3600 + Math.random() * 2600,
+                 turn: (.00035 + Math.random() * .0003) * (Math.random() < .5 ? -1 : 1), phase: Math.random() * 6};
+    return true;
   }
 
-  function swapTo(i, t) {
-    if (!view || incoming) return;
-    idx = i;
-    const dev = list[i];
-    const model = build(view.THREE, kindOf(dev.board));
-    model.userData = {pick: 'device', dev};
-    if (!cur) model.scale.setScalar(1); else model.scale.setScalar(.001);
-    view.spin.add(model);
-    if (cur) { incoming = model; swapAt = t; } else { cur = model; lastSwitch = t; }
-    caption();
+  function drop(slot) {
+    const it = slot.item;
+    scene.remove(it.holder);
+    it.holder.traverse(o => { o.geometry?.dispose(); o.material?.map?.dispose(); });
+    slot.item = null;
   }
 
-  function caption() {
-    const dev = list[idx];
-    if (!dev) return;
-    const when = dev.ago_min < 1 ? 'baru saja' : `${dev.ago_min} mnt lalu`;
-    const title = document.createElement('b');
-    title.textContent = pretty(dev.board);
-    const sub = document.createElement('div');
-    sub.style.cssText = 'color:var(--muted);font-size:.76rem;margin-top:.1rem';
-    sub.textContent = `${clip(dev.name, 28)} · ${when} · ${dev.count}× perintah`;
-    view.head.replaceChildren(title, sub);
-    view.note.textContent = `${idx + 1}/${list.length} perangkat dalam 1 jam terakhir · ketuk untuk berikutnya`;
-  }
+  const previous = view.onFrame;
+  view.onFrame = t => {
+    previous?.(t);
+    if (!boards.length) { for (const s of slots) if (s.item) drop(s); return; }
+    // visible height / width at the distance of the scene's centre
+    const dist = camera.position.distanceTo(target.set(0, view.centerY ?? 0, 0));
+    const tall = 2 * dist * Math.tan(camera.fov * Math.PI / 360), wide = tall * camera.aspect;
+    const unit = Math.min(tall, wide) * .125;
+
+    if (still) {                                 // reduced motion: the first four, standing still
+      slots.forEach((s, i) => { if (!s.item && boards[i]) spawn(s, t - POP); });
+    } else if (t > nextSpawn) {
+      const free = slots.filter(s => !s.item);
+      if (free.length && spawn(free[Math.floor(Math.random() * free.length)], t)) nextSpawn = t + 700 + Math.random() * 1300;
+      else nextSpawn = t + 500;
+    }
+    for (const s of slots) {
+      const it = s.item;
+      if (!it) continue;
+      const age = t - it.born, left = it.life - age;
+      if (!still && left < -POP) { drop(s); continue; }
+      const grow = Math.min(1, age / POP), shrink = still ? 1 : Math.min(1, Math.max(0, (left + POP) / POP));
+      const k = Math.min(grow, shrink), e = 1 - Math.pow(1 - k, 3);
+      it.holder.scale.setScalar(Math.max(.001, e) * unit);
+      it.label.material.opacity = e;
+      if (!still) it.model.rotation.y += it.turn * 16;
+      it.model.rotation.z = still ? 0 : Math.sin(t * .0012 + it.phase) * .07;
+      // the screen corner, as a point on the camera's ray at the scene's distance
+      dir.set(s.x, s.y, .5).unproject(camera).sub(camera.position).normalize();
+      it.holder.position.copy(camera.position).addScaledVector(dir, dist);
+    }
+  };
 
   await load();
   setInterval(() => load().catch(() => {}), 60000);
