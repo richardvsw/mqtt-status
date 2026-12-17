@@ -263,6 +263,45 @@ def _mqtt_connect_attempt(host, timeout, port=MQTT_PORT, tls=False):
     return (result["status"] or "down"), result["reason"]
 
 
+def get_cert_expiry(host, port=TLS_PORT, timeout=6):
+    """Unix time the broker's TLS certificate expires (works for expired
+    certs too, since it does not verify), or None if it can't be read."""
+    try:
+        import tempfile
+        ctx = ssl.create_default_context()
+        ctx.check_hostname = False
+        ctx.verify_mode = ssl.CERT_NONE
+        with socket.create_connection((host, port), timeout=timeout) as sock:
+            with ctx.wrap_socket(sock, server_hostname=host) as tls:
+                der = tls.getpeercert(True)
+        pem = ssl.DER_cert_to_PEM_cert(der)
+        with tempfile.NamedTemporaryFile("w", suffix=".pem", delete=False) as tmp:
+            tmp.write(pem)
+            path = tmp.name
+        try:
+            info = ssl._ssl._test_decode_cert(path)
+        finally:
+            os.unlink(path)
+        return ssl.cert_time_to_seconds(info["notAfter"])
+    except Exception as e:
+        print(f"cert expiry read failed for {host}: {e}")
+        return None
+
+
+def check_http(url, timeout=8):
+    """Plain GET against a broker's EMQX /status URL (config.json
+    "http_checks"). Up when it answers 200 within the timeout."""
+    t0 = time.time()
+    try:
+        req = urllib.request.Request(url, headers={"User-Agent": "mqtt-status-checker"})
+        with urllib.request.urlopen(req, timeout=timeout) as r:
+            if r.status == 200:
+                return {"status": "up", "latency_ms": round((time.time() - t0) * 1000), "reason": None}
+            return {"status": "down", "latency_ms": None, "reason": "down"}
+    except Exception as e:
+        return {"status": "down", "latency_ms": None, "reason": _classify_connect_error(getattr(e, "reason", e))}
+
+
 def check_broker(host, timeout=5, retries=CHECK_RETRIES, port=MQTT_PORT, tls=False):
     """A single bad moment on the GitHub Actions runner's own network/DNS
     used to be enough to mark a broker down -- confirmed 2026-08-18: all 5
@@ -496,6 +535,10 @@ for host in BROKERS:
     _plain = {"status": raw_status, "latency_ms": latency_ms, "reason": raw_reason}
     _t_status, _t_lat, _t_reason = check_broker(host, retries=3, port=TLS_PORT, tls=True)
     _tls = {"status": _t_status, "latency_ms": _t_lat, "reason": _t_reason}
+    if _t_status == "up" or _t_reason == "tls_error":
+        _tls["expires"] = get_cert_expiry(host)
+    _http_url = (CONFIG.get("http_checks") or {}).get(host)
+    _http = check_http(_http_url) if _http_url else None
     if raw_status != "up":
         if _t_status == "up":
             raw_status, latency_ms, raw_reason = "up", _t_lat, None
@@ -616,6 +659,7 @@ for host in BROKERS:
         "latency_ms": latency_ms,
         "plain": _plain,
         "tls": _tls,
+        "http": _http,
         "current_outage_start": st["current_outage_start"],
         "current_auth_start": st["current_auth_start"],
         "down_reason": st.get("down_reason") if confirmed_down else None,
@@ -1104,21 +1148,39 @@ def day_bar_html(host):
 actions_city = (meta.get("actions_location") or "").split(",")[0]
 
 rows = []
+_MONTHS_ID = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"]
+
+
+def _fmt_date_id(ts):
+    d = datetime.fromtimestamp(ts, WIB)
+    return f"{d.day} {_MONTHS_ID[d.month - 1]} {d.year}"
+
+
 def _proto_chip(name, r):
     """One small pill: 'Plain 120ms' / 'TLS 140ms' / 'TLS ✗ Koneksi Ditolak'."""
     if not r:
         return ""
+    exp = r.get("expires")
     if r.get("status") == "up":
         lat = f" {r['latency_ms']}ms" if r.get("latency_ms") is not None else ""
-        return f'<span class="proto p-up">{name}{lat}</span>'
+        cls, extra = "p-up", ""
+        if exp:
+            days = (exp - time.time()) / 86400
+            extra = f" · exp {_fmt_date_id(exp)}"
+            if days < 14:
+                cls = "p-warn"
+                extra += f" ({int(days)} hari)"
+        return f'<span class="proto {cls}">{name}{lat}{extra}</span>'
     if r.get("status") == "auth_error":
         return f'<span class="proto p-down">{name} ✗ Autentikasi</span>'
     why = DOWN_REASON_LABEL.get(r.get("reason"), "Down")
+    if r.get("reason") == "tls_error" and exp:
+        why = ("Sertifikat kedaluwarsa " if exp < time.time() else "Sertifikat bermasalah, exp ") + _fmt_date_id(exp)
     return f'<span class="proto p-down">{name} ✗ {why}</span>'
 
 
 def _proto_line(b):
-    chips = _proto_chip("Plain", b.get("plain")) + _proto_chip("TLS", b.get("tls"))
+    chips = _proto_chip("Plain", b.get("plain")) + _proto_chip("TLS", b.get("tls")) + _proto_chip("HTTP", b.get("http"))
     return f'<div class="proto-line">{chips}</div>' if chips else ""
 
 
@@ -1546,6 +1608,7 @@ html = f'''<!doctype html>
   .proto-line {{ display: flex; gap: 6px; flex-wrap: wrap; margin: 8px 0 8px 0; font-size: 12px; line-height: 1.4; }}
   .proto {{ white-space: nowrap; padding: 1px 8px; border-radius: 999px; border: 1px solid var(--border); color: var(--muted); background: var(--surf); }}
   .proto.p-up {{ color: var(--ok); border-color: var(--ok-dim); background: var(--ok-bg); }}
+  .proto.p-warn {{ color: var(--warn); border-color: var(--warn-dim); background: var(--warn-bg); }}
   .proto.p-down {{ color: var(--crit); border-color: var(--crit-dim); background: var(--crit-bg); }}
   /* Ticking freshness ("diperbarui X lalu") lives inline in the footer
      legend below, right next to what each color means -- 2026-09-09,

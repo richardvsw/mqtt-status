@@ -39,5 +39,8 @@
       "desc": "Status gateway, peta langsung, dan pelacakan node situs Mtl-Cbt"
     }
   ],
-  "bot_notice": "Terima kasih untuk semua yang sudah menggunakan RiV-meshBot. Sampai ketemu lagi. 🙏"
+  "bot_notice": "Terima kasih untuk semua yang sudah menggunakan RiV-meshBot. Sampai ketemu lagi. 🙏",
+  "http_checks": {
+    "mqtt8.meshnode.id": "https://mqtt8.meshnode.id:18084/status"
+  }
 }
