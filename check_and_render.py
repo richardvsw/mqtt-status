@@ -1207,7 +1207,7 @@ def _proto_chip(name, r):
         return f'<span class="proto p-down">{name} ✗ Autentikasi</span>'
     why = DOWN_REASON_LABEL.get(r.get("reason"), "Down")
     if r.get("reason") == "tls_error" and exp:
-        why = ("Sertifikat kedaluwarsa " if exp < time.time() else "Sertifikat bermasalah, exp ") + _fmt_date_id(exp)
+        why = "Sertifikat kedaluwarsa" if exp < time.time() else "Sertifikat bermasalah"
     return f'<span class="proto p-down">{name} ✗ {why}</span>'
 
 
@@ -2077,7 +2077,7 @@ html = f'''<!doctype html>
         }}
         if (r.status === "auth_error") return '<span class="proto p-down">' + name + ' \u2717 Autentikasi</span>';
         why = REASON_LABEL[r.reason] || "Down";
-        if (r.reason === "tls_error" && exp) why = (exp < Date.now() / 1000 ? "Sertifikat kedaluwarsa " : "Sertifikat bermasalah, exp ") + fmtDate(exp);
+        if (r.reason === "tls_error" && exp) why = exp < Date.now() / 1000 ? "Sertifikat kedaluwarsa" : "Sertifikat bermasalah";
         return '<span class="proto p-down">' + name + ' \u2717 ' + why + '</span>';
       }}
 
