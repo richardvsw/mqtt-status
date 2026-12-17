@@ -1060,8 +1060,7 @@ html = f'''<!doctype html>
   </script>
 <script>window.BOT_FACTS = {bot_facts_json};</script>
 <script type="module" src="assets/bg3d.js?v=4"></script>
-<script type="module" src="assets/bot3d.js?v=15"></script>
-<script type="module" src="assets/hw3d.js?v=7"></script>
+<script type="module" src="assets/bot3d.js?v=14"></script>
 </body>
 </html>
 '''

@@ -291,7 +291,4 @@ async function start() {
     }
   };
   view.frameAll({w: 4.7, h: 3.1, look: .8});
-  view.centerY = .8;
-  window.BOT_VIEW = view;      // lets the hardware corners join this scene
-  document.dispatchEvent(new CustomEvent('bot3d-ready', {detail: view}));
 }
