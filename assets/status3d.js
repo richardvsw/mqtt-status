@@ -228,9 +228,8 @@ async function start() {
       k.tube.visible = used;
       k.tube.material.color.set(color);
     }
-    route.textContent = routed
-      ? `Jalur utama: ${routed.split('.')[0]}`
-      : 'Jalur utama: belum terdeteksi';
+    route.textContent = routed ? `Jalur utama: ${routed.split('.')[0]}` : '';
+    route.style.display = routed ? '' : 'none';
   }
 
   let angle = 0, drag = null, moved = 0, picked = null;
