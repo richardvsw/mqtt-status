@@ -1571,7 +1571,7 @@ html = f'''<!doctype html>
   .row:last-child {{ border-bottom-left-radius: 14px; border-bottom-right-radius: 14px; }}
   .row:hover {{ background: var(--surf2); }}
   .row-top {{ display: flex; justify-content: space-between; align-items: center; gap: .8rem; margin-bottom: .65rem; }}
-  .row-left {{ display: flex; align-items: center; gap: .7rem; min-width: 0; }}
+  .row-left {{ display: flex; align-items: center; gap: .7rem; flex-shrink: 0; }}
   .dot {{ position: relative; width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }}
   .dot.up {{ background: var(--ok); box-shadow: 0 0 0 3px var(--ok-dim); }}
   .dot.up::after {{
@@ -1589,7 +1589,7 @@ html = f'''<!doctype html>
      (GitHub Actions)" instead of just "Operational · 5ms" -- stack below
      the host name on narrow screens rather than squeezing both onto one
      row and truncating the host. */
-  .status {{ font-weight: 600; font-variant-numeric: tabular-nums; font-size: .84rem; flex-shrink: 0; }}
+  .status {{ font-weight: 600; font-variant-numeric: tabular-nums; font-size: .84rem; text-align: right; min-width: 0; }}
   @media (max-width: 480px) {{
     .row-top {{ flex-wrap: wrap; }}
     .status {{ flex-basis: 100%; font-size: .78rem; }}
@@ -2084,11 +2084,11 @@ html = f'''<!doctype html>
                   ? ' · <span class="ping ping-lxc">' + b.latency_ms + 'ms</span>' : "";
               }} else if (liveUp) {{
                 el.className = "live-status live-mismatch";
-                el.textContent = "⚠ Live check baru saja berhasil (" + fmtAge(age) + ") — belum dikonfirmasi";
+                el.textContent = "⚠ Live: berhasil (" + fmtAge(age) + ")";
               }} else {{
                 var reasonText = b.status === "auth_error" ? "Autentikasi ditolak" : (REASON_LABEL[b.reason] || "Down");
                 el.className = "live-status live-mismatch";
-                el.textContent = "⚠ Live check baru saja gagal: " + reasonText + " (" + fmtAge(age) + ") — belum dikonfirmasi";
+                el.textContent = "⚠ Live: " + reasonText.toLowerCase() + " (" + fmtAge(age) + ")";
               }}
             }});
           }})
