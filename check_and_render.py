@@ -288,9 +288,21 @@ def get_cert_expiry(host, port=TLS_PORT, timeout=6):
         return None
 
 
-def check_http(url, timeout=8):
+def check_http(url, timeout=8, retries=3):
     """Plain GET against a broker's EMQX /status URL (config.json
-    "http_checks"). Up when it answers 200 within the timeout."""
+    "http_checks"). Up when it answers 200 within the timeout; retried
+    a few times so one dropped request is not reported as an outage."""
+    result = None
+    for attempt in range(retries):
+        result = _check_http_once(url, timeout)
+        if result["status"] == "up":
+            return result
+        if attempt < retries - 1:
+            time.sleep(2)
+    return result
+
+
+def _check_http_once(url, timeout):
     t0 = time.time()
     try:
         req = urllib.request.Request(url, headers={"User-Agent": "mqtt-status-checker"})
@@ -539,7 +551,17 @@ for host in BROKERS:
         _tls["expires"] = get_cert_expiry(host)
     _http_url = (CONFIG.get("http_checks") or {}).get(host)
     _http = check_http(_http_url) if _http_url else None
-    if raw_status != "up":
+    if _http is not None:
+        # 2026-12-17: for hosts with an EMQX /status URL in config.json, that
+        # HTTP answer is THE up/down signal ("node is started / emqx is
+        # running"); the Plain and TLS MQTT results above stay as extra
+        # information on the row. It is a direct, retried check, so it is
+        # confirmed straight away like the home-network result.
+        raw_status = "up" if _http["status"] == "up" else "down"
+        latency_ms = _http["latency_ms"] if raw_status == "up" else None
+        raw_reason = None if raw_status == "up" else _http["reason"]
+        home_driven = True
+    if _http is None and raw_status != "up":
         if _t_status == "up":
             raw_status, latency_ms, raw_reason = "up", _t_lat, None
         elif _t_status == "auth_error" and raw_status != "auth_error":

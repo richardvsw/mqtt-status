@@ -41,6 +41,13 @@
   ],
   "bot_notice": "Terima kasih untuk semua yang sudah menggunakan RiV-meshBot. Sampai ketemu lagi. 🙏",
   "http_checks": {
-    "mqtt8.meshnode.id": "https://mqtt8.meshnode.id:18084/status"
+    "mqtt1.meshnode.id": "http://mqtt1.meshnode.id:18083/status",
+    "mqtt2.meshnode.id": "http://mqtt2.meshnode.id:18083/status",
+    "mqtt3.meshnode.id": "http://mqtt3.meshnode.id:18083/status",
+    "mqtt4.meshnode.id": "http://mqtt4.meshnode.id:18083/status",
+    "mqtt5.meshnode.id": "http://mqtt5.meshnode.id:18083/status",
+    "mqtt6.meshnode.id": "http://mqtt6.meshnode.id:18083/status",
+    "mqtt7.meshnode.id": "http://mqtt7.meshnode.id:18083/status",
+    "mqtt8.meshnode.id": "http://mqtt8.meshnode.id:18083/status"
   }
 }
