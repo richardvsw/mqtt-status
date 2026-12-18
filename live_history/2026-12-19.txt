@@ -1,0 +1,2 @@
+# hosts: mqtt.meshnode.id mqtt1.meshnode.id mqtt2.meshnode.id mqtt3.meshnode.id mqtt4.meshnode.id mqtt5.meshnode.id mqtt6.meshnode.id mqtt7.meshnode.id mqtt8.meshnode.id
+1797613215 d0 d0 d0 u19 u16 d0 d0 u17 u15
