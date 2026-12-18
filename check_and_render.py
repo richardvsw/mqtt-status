@@ -1498,15 +1498,10 @@ sites_html = _build_sites_html()
 def _build_legacy_html():
     if not legacy_rows:
         return ""
-    moved = "".join(
-        f'<div class="mv"><span class="mv-old">{_html.escape(o)}</span><span class="mv-arrow">\u2192</span>'
-        f'<span class="mv-new">{_html.escape(n)}</span></div>'
-        for o, n in RENAMED.items() if o in LEGACY_BROKERS)
-    return ('<h2 class="section-title">Pindah Nama</h2>'
+    return ('<h2 class="section-title">Server Lama</h2>'
             '<details class="panel sites" id="legacy"><summary><span class="site-main">'
-            f'<b>{len(LEGACY_BROKERS)} nama lama</b> \u00b7 cluster pindah ke meshnode.my.id; nama lama masih dipantau sementara'
-            '</span><span class="src-arrow">\u25be</span></summary>'
-            + (f'<div class="mv-list">{moved}</div>' if moved else '') + "".join(legacy_rows) + '</details>')
+            f'<b>{len(LEGACY_BROKERS)} server lama</b> \u00b7 status dan riwayat nama lama'
+            '</span><span class="src-arrow">\u25be</span></summary>' + "".join(legacy_rows) + '</details>')
 
 legacy_html = _build_legacy_html()
 commit_sha = os.environ.get("GITHUB_SHA", "")[:7] or "local"
