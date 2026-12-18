@@ -114,7 +114,7 @@ def fetch_home_broker_status():
 # Everything you edit lives in config.json (brokers, notice, sites, bot_notice),
 # re-read fresh on every run. If that file is missing or not valid JSON we say so
 # in the log and carry on with safe defaults, so the page keeps updating.
-_DEFAULT_BROKERS = ["mqtt.meshnode.id"] + [f"mqtt{i}.meshnode.id" for i in range(1, 9)]
+_DEFAULT_BROKERS = ["mqtt.meshnode.my.id"] + [f"core{i}.meshnode.my.id" for i in range(1, 5)] + [f"mqtt{i}.meshnode.my.id" for i in range(1, 7)]
 def load_config():
     try:
         with open("config.json", encoding="utf8") as _f:
@@ -134,7 +134,7 @@ BROKERS = CONFIG.get("brokers") if isinstance(CONFIG.get("brokers"), list) and C
 # "X/N broker aktif" summary or the up/down banner, since that ratio
 # is meant to describe the actual cluster's health. It gets its own
 # separate section on the page instead (2026-09-09, direct feedback).
-ALIAS_HOST = "mqtt.meshnode.id"
+ALIAS_HOST = "mqtt.meshnode.my.id"   # 2026-12-19: was mqtt.meshnode.id (now an old name)
 CLUSTER_BROKERS = [h for h in BROKERS if h != ALIAS_HOST]
 # 2026-12-19: the community cluster moved to *.meshnode.my.id. The old names
 # (config.json "legacy_brokers") keep being checked and drawn, in their own
@@ -2243,7 +2243,7 @@ html = f'''<!doctype html>
     }})();
   </script>
 <script type="module" src="assets/bg3d.js?v=4"></script>
-<script type="module" src="assets/status3d.js?v=13"></script>
+<script type="module" src="assets/status3d.js?v=14"></script>
 </body>
 </html>
 '''

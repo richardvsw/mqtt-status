@@ -4,7 +4,7 @@
 import {radar, sparks, comet} from './fx3d.js';
 
 const LIVE_URL = 'https://meshbot.rivi.my.id/api/public/broker-status';
-const ALIAS = 'mqtt.meshnode.id';   // the shared address in front of the others
+const ALIAS = 'mqtt.meshnode.my.id';   // the shared address in front of the others
 
 let routed = null;   // broker the shared address leads to right now, or null if unknown
 const HINT = 'Geser untuk memutar · ketuk server untuk detail · inti (core) di tengah, replikan di luar';
