@@ -7,10 +7,12 @@ const LIVE_URL = 'https://meshbot.rivi.my.id/api/public/broker-status';
 const ALIAS = 'mqtt.meshnode.id';   // the shared address in front of the others
 
 let routed = null;   // broker the shared address leads to right now, or null if unknown
-const rows = [...document.querySelectorAll('[data-live-host]')].map(el => {
+const HINT = 'Geser untuk memutar · ketuk server untuk detail · inti (core) di tengah, replikan di luar';
+const rows = [...document.querySelectorAll('[data-live-host]')].filter(el => el.dataset.role !== 'legacy').map(el => {
   const row = el.closest('.row');
   return {
     host: el.dataset.liveHost,
+    role: el.dataset.role || '',       // core | replicant | '' (shared address)
     status: el.dataset.confirmed,   // up | down | autherr
     ping: row.querySelector('.ping-ci')?.textContent || '',
     uptime: (row.querySelector('.bars-caption')?.textContent.match(/([\d.]+)\s*% uptime/) || [])[1],
@@ -34,7 +36,7 @@ async function start() {
   stage.style.maskImage = stage.style.webkitMaskImage = 'radial-gradient(ellipse 74% 68% at 50% 50%,#000 64%,transparent 100%)';
   const note = document.createElement('div');
   note.style.cssText = 'padding:.45rem .8rem .65rem;font-size:.76rem;color:var(--muted);text-align:center';
-  note.textContent = 'Geser untuk memutar · ketuk server untuk detail';
+  note.textContent = HINT;
   stage.append(renderer.domElement);
   const route = document.createElement('div');
   route.style.cssText = 'padding:.6rem .8rem 0;font-size:.82rem;color:var(--text);text-align:center';
@@ -81,7 +83,7 @@ async function start() {
     const panel = new THREE.MeshStandardMaterial({color: 0x363e4e, roughness: .6, metalness: .3});
     const slot = new THREE.MeshBasicMaterial({color: 0x151a22});
     const leds = [], glows = [];
-    const units = isHub ? 0 : 3, W = 1.15, H = .3, D = .85, step = .37;
+    const units = isHub ? 0 : r.role === 'core' ? 4 : r.role === 'replicant' ? 2 : 3, W = 1.15, H = .3, D = .85, step = .37;
     const rack = new THREE.Group();
     const slab = new THREE.Mesh(new THREE.BoxGeometry(W * 1.28, .06, D * 1.28), new THREE.MeshStandardMaterial({color: 0x2a313e, roughness: .7, metalness: .3}));
     slab.position.y = -.2;
@@ -166,9 +168,11 @@ async function start() {
   }
 
   const hub = rows.find(r => r.host === ALIAS) || rows[0];
-  const ring = rows.filter(r => r !== hub).sort((a, b) => a.host.localeCompare(b.host, 'en', {numeric: true}));
+  const natural = (a, b) => a.host.localeCompare(b.host, 'en', {numeric: true});
+  const cores = rows.filter(r => r !== hub && r.role === 'core').sort(natural);
+  const outer = rows.filter(r => r !== hub && r.role !== 'core').sort(natural);
   const servers = [], links = [];
-  const floor = radar(THREE, spin, 6.6, css('--accent') || '#066fd1');
+  const floor = radar(THREE, spin, 8.2, css('--accent') || '#066fd1');
   const born = performance.now();
   // the shared address sends out shockwaves
   const waves = [0, 1, 2].map(() => {
@@ -183,34 +187,60 @@ async function start() {
   const place = (r, at, scale) => {
     const s = server(r, scale), l = label();
     s.position.copy(at);
-    l.position.copy(at).add(new THREE.Vector3(0, r === hub ? -.75 : 1.85 * scale, r === hub ? 1.2 : 0));
+    l.position.copy(at).add(new THREE.Vector3(0, r === hub ? -.75 : (r.role === 'core' ? 2.3 : 1.85) * scale, r === hub ? 1.2 : 0));
     spin.add(s, l);
     const fx = {points: {visible: false, material: {color: {set() {}}}}, tick() {}};
     servers.push({r, s, l, fx, home: at.clone(), order: servers.length});
   };
-  place(hub, new THREE.Vector3(0, 0, 0), 1.15);
-  ring.forEach((r, i) => {
-    const a = (i + .5) / ring.length * Math.PI * 2;
-    const at = new THREE.Vector3(Math.sin(a) * 5.4, 0, Math.cos(a) * 4.6);
-    place(r, at, .9);
-    const from = new THREE.Vector3(0, 1.1, 0), to = at.clone().setY(.9);
-    const mid = from.clone().lerp(to, .5).add(new THREE.Vector3(0, 1.5 + from.distanceTo(to) * .12, 0));
+  const spot = {};
+  // one arc between two servers, with light beads riding it
+  const link = (kind, ends, target, from, to, lift, phase) => {
+    const mid = from.clone().lerp(to, .5).add(new THREE.Vector3(0, lift + from.distanceTo(to) * .1, 0));
     const curve = new THREE.QuadraticBezierCurve3(from, mid, to);
     const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints(curve.getPoints(40)), new THREE.LineBasicMaterial({transparent: true, opacity: .45}));
     // a solid arc over the route in use (plain lines cannot be thick)
     const tube = new THREE.Mesh(new THREE.TubeGeometry(curve, 40, .045, 8), new THREE.MeshBasicMaterial());
     tube.visible = false;
     spin.add(line, tube);
-    // three light beads ride each arc; no tails
-    const beads = [0, 1, 2, 3].map(() => {
+    const beads = [0, 1, 2].map(() => {
       const b = new THREE.Sprite(new THREE.SpriteMaterial({map: SOFT, transparent: true, depthWrite: false}));
-      b.scale.set(.42, .42, 1);
+      b.scale.set(.4, .4, 1);
       b.raycast = () => {};
       spin.add(b);
       return b;
     });
-    links.push({r, from, to, line, curve, tube, beads, comets: [], phase: i / ring.length});
-  });
+    links.push({kind, ends, target, r: ends[ends.length - 1], from, to, line, curve, tube, beads, phase});
+  };
+  place(hub, new THREE.Vector3(0, 0, 0), 1.15);
+  if (cores.length) {
+    // inside: the core servers, fully meshed with each other; the shared address reaches them
+    cores.forEach((r, i) => {
+      const a = (i + .5) / cores.length * Math.PI * 2;
+      const at = new THREE.Vector3(Math.sin(a) * 3.5, 0, Math.cos(a) * 3.0);
+      spot[r.host] = at;
+      place(r, at, .74);
+      link('hub', [r], r, new THREE.Vector3(0, 1.1, 0), at.clone().setY(1.0), 1.1, i / cores.length);
+    });
+    cores.forEach((r, i) => cores.slice(i + 1).forEach((q, j) =>
+      link('mesh', [r, q], null, spot[r.host].clone().setY(1.0), spot[q.host].clone().setY(1.0), .9, (i + j) / 7)));
+    // outside: the replicants, each tied to the two nearest cores
+    outer.forEach((r, i) => {
+      const a = (i + .5) / outer.length * Math.PI * 2;
+      const at = new THREE.Vector3(Math.sin(a) * 7.6, 0, Math.cos(a) * 6.5);
+      spot[r.host] = at;
+      place(r, at, .7);
+      cores.slice().sort((x, y) => spot[x.host].distanceTo(at) - spot[y.host].distanceTo(at)).slice(0, 2).forEach((c, k) =>
+        link('repl', [r, c], r, at.clone().setY(.7), spot[c.host].clone().setY(1.0), 1.0, (i + k) / outer.length));
+    });
+  } else {
+    // no role information on the page: the older layout, everything hangs off the shared address
+    outer.forEach((r, i) => {
+      const a = (i + .5) / outer.length * Math.PI * 2;
+      const at = new THREE.Vector3(Math.sin(a) * 5.4, 0, Math.cos(a) * 4.6);
+      place(r, at, .9);
+      link('hub', [r], r, new THREE.Vector3(0, 1.1, 0), at.clone().setY(.9), 1.5, i / outer.length);
+    });
+  }
 
   function paint() {
     for (const {r, s, l, fx} of servers) {
@@ -220,8 +250,8 @@ async function start() {
       l.userData.paint(r);
     }
     for (const k of links) {
-      const used = k.r.host === routed;
-      const color = used ? css('--accent') || '#066fd1' : tone(k.r);
+      const used = !!k.target && k.target.host === routed;
+      const color = used ? css('--accent') || '#066fd1' : tone(k.ends.find(e => e.status !== 'up') || k.ends[0]);
       k.line.material.color.set(color);
       k.line.material.opacity = used ? 1 : routed ? .2 : .45;
       k.beads.forEach(b => b.material.color.set(color));
@@ -243,8 +273,8 @@ async function start() {
     }
     floor.tick(t);
     for (const k of links) {
-      const up = k.r.live ? k.r.live.status === 'up' : k.r.status === 'up';
-      const used = k.r.host === routed;
+      const up = k.ends.every(e => e.live ? e.live.status === 'up' : e.status === 'up');
+      const used = !!k.target && k.target.host === routed;
       // quicker answers travel faster
       const ms = k.r.live?.latency_ms ?? parseInt(k.r.ping, 10);
       const speed = .00007 + .00018 / (1 + (ms || 500) / 100);
@@ -252,7 +282,7 @@ async function start() {
         const on = up && !still;
         b.visible = on;
         if (!on) return;
-        const p = (t * speed + k.phase + n / 4) % 1;
+        const p = (t * speed + k.phase + n / 3) % 1;
         // even beads travel out from the shared address, odd ones come back, so traffic flows both ways
         b.position.copy(k.curve.getPoint(n % 2 ? 1 - p : p));
         b.material.opacity = Math.sin(p * Math.PI) * .95;
@@ -287,7 +317,7 @@ async function start() {
     renderer.setSize(w, h);
     camera.aspect = w / h;
     // pull back on narrow screens so the whole ring stays in view
-    const d = Math.max(15, 20 / Math.max(.7, camera.aspect));
+    const d = Math.max(20, 27 / Math.max(.7, camera.aspect));
     camera.position.set(0, d * .7, d * .74);
     camera.lookAt(0, -.6, 0);
     camera.updateProjectionMatrix();
@@ -316,9 +346,9 @@ async function start() {
     describe();
   });
   function describe() {
-    if (!picked) { note.textContent = 'Geser untuk memutar · ketuk server untuk detail'; return; }
+    if (!picked) { note.textContent = HINT; return; }
     const live = picked.live;
-    note.textContent = [picked.host,
+    note.textContent = [picked.host, picked.role === 'core' ? 'core' : picked.role === 'replicant' ? 'replikan' : '',
       picked.status === 'up' ? 'aktif' : picked.status === 'autherr' ? 'autentikasi ditolak' : 'down',
       picked.ping && `GitHub ${picked.ping}`,
       live?.latency_ms != null && `Cikarang ${live.latency_ms}ms`,

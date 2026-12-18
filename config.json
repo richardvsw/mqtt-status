@@ -1,5 +1,5 @@
 {
-  "_help": "The one file to edit. brokers = hosts to monitor. notice = banner on the MQTT status page (empty = none). sites = community sites list. bot_notice = banner on the bot status page (empty = none). Keep it valid JSON: commas between items, no comma after the last one.",
+  "_help": "The one file to edit. brokers = hosts to monitor (new names). legacy_brokers = old names, still checked but shown in a collapsed group and not counted. renamed = old name -> new name of the same server, so the new name inherits the old name's uptime history. notice = banner on the MQTT status page (empty = none). sites = community sites list. bot_notice = banner on the bot status page (empty = none). Keep it valid JSON: commas between items, no comma after the last one.",
   "brokers": [
     "mqtt.meshnode.id",
     "core1.meshnode.my.id",
@@ -51,5 +51,25 @@
     "mqtt6.meshnode.id": "http://mqtt6.meshnode.id:18083/status",
     "mqtt7.meshnode.id": "http://mqtt7.meshnode.id:18083/status",
     "mqtt8.meshnode.id": "http://mqtt8.meshnode.id:18083/status"
+  },
+  "legacy_brokers": [
+    "mqtt1.meshnode.id",
+    "mqtt2.meshnode.id",
+    "mqtt3.meshnode.id",
+    "mqtt4.meshnode.id",
+    "mqtt5.meshnode.id",
+    "mqtt6.meshnode.id",
+    "mqtt7.meshnode.id",
+    "mqtt8.meshnode.id"
+  ],
+  "renamed": {
+    "mqtt1.meshnode.id": "core4.meshnode.my.id",
+    "mqtt2.meshnode.id": "mqtt2.meshnode.my.id",
+    "mqtt3.meshnode.id": "mqtt3.meshnode.my.id",
+    "mqtt4.meshnode.id": "mqtt1.meshnode.my.id",
+    "mqtt5.meshnode.id": "mqtt5.meshnode.my.id",
+    "mqtt6.meshnode.id": "mqtt6.meshnode.my.id",
+    "mqtt7.meshnode.id": "core1.meshnode.my.id",
+    "mqtt8.meshnode.id": "core2.meshnode.my.id"
   }
 }

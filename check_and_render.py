@@ -10,7 +10,7 @@ genuine homelab-offline fallback -- retired once the marginal value
 maintaining two independent publishers and the "did the LXC already
 publish" guard that entailed. GitHub Actions is now the sole publisher.
 """
-import json
+import copy, json
 import os
 import socket
 import ssl
@@ -136,6 +136,14 @@ BROKERS = CONFIG.get("brokers") if isinstance(CONFIG.get("brokers"), list) and C
 # separate section on the page instead (2026-09-09, direct feedback).
 ALIAS_HOST = "mqtt.meshnode.id"
 CLUSTER_BROKERS = [h for h in BROKERS if h != ALIAS_HOST]
+# 2026-12-19: the community cluster moved to *.meshnode.my.id. The old names
+# (config.json "legacy_brokers") keep being checked and drawn, in their own
+# collapsed "Nama lama" group, never counted in the X/N total. "renamed" maps
+# old name -> new name (same server, matched by IP) so the new name inherits
+# the old name's uptime history instead of starting empty.
+LEGACY_BROKERS = [h for h in (CONFIG.get("legacy_brokers") or []) if isinstance(h, str) and h not in BROKERS]
+RENAMED = {k: v for k, v in (CONFIG.get("renamed") or {}).items() if isinstance(k, str) and isinstance(v, str)}
+ALL_HOSTS = BROKERS + LEGACY_BROKERS
 
 # 2026-08-22: was a single ever-growing history.json. Stayed genuinely
 # tiny even at full 400-day retention (~150-200KB), so this isn't a
@@ -195,6 +203,12 @@ def _classify_connect_error(exc):
         return "refused"
     if isinstance(exc, (socket.timeout, TimeoutError)):
         return "timeout"
+    if isinstance(exc, ssl.SSLCertVerificationError):
+        # 2026-12-19: a valid certificate issued for ANOTHER name (e.g. the
+        # shared mqtt.meshnode.my.id one) is a naming matter, not a fault.
+        if "hostname" in str(getattr(exc, "verify_message", "") or exc).lower():
+            return "tls_name"
+        return "tls_error"
     if isinstance(exc, ssl.SSLError):
         return "tls_error"
     return "down"
@@ -455,6 +469,12 @@ def _save_history(history):
 
 
 history = _load_history()
+# 2026-12-19: a renamed server's new name inherits the old name's past days
+# (only days where the new name has no entry yet, so nothing real is overwritten).
+for _old, _new in RENAMED.items():
+    for _day, _hosts in history.items():
+        if _old in _hosts and _new not in _hosts:
+            _hosts[_new] = copy.deepcopy(_hosts[_old])
 
 # Where the ping is measured from -- looked up fresh every run since
 # GitHub's runners aren't guaranteed to be in the same datacenter each
@@ -527,7 +547,7 @@ except Exception as e:
 
 brokers = {}
 _home_status = fetch_home_broker_status()
-for host in BROKERS:
+for host in ALL_HOSTS:
     _home_entry = _home_status.get(host)
     home_driven = _home_entry is not None
     if home_driven:
@@ -553,7 +573,7 @@ for host in BROKERS:
                   "reason": _home_entry["plain"].get("reason")}
     _t_status, _t_lat, _t_reason = check_broker(host, retries=3, port=TLS_PORT, tls=True)
     _tls = {"status": _t_status, "latency_ms": _t_lat, "reason": _t_reason}
-    if _t_status == "up" or _t_reason == "tls_error":
+    if _t_status == "up" or _t_reason in ("tls_error", "tls_name"):
         _tls["expires"] = get_cert_expiry(host)
     _http_url = (CONFIG.get("http_checks") or {}).get(host)
     _http = check_http(_http_url) if _http_url else None
@@ -949,6 +969,7 @@ DOWN_REASON_LABEL = {
     "timeout": "Timeout",
     "mqtt_rejected": "Ditolak Broker",
     "tls_error": "Sertifikat TLS Bermasalah",
+    "tls_name": "Sertifikat untuk nama lain",
     "down": "Down",
     "node_desync": "Node Tidak Sinkron",
 }
@@ -1206,6 +1227,8 @@ def _proto_chip(name, r):
     if r.get("status") == "auth_error":
         return f'<span class="proto p-down">{name} ✗ Autentikasi</span>'
     why = DOWN_REASON_LABEL.get(r.get("reason"), "Down")
+    if r.get("reason") == "tls_name":
+        return f'<span class="proto p-warn">{name} ⚠ Sertifikat untuk nama lain</span>'
     if r.get("reason") == "tls_error" and exp:
         why = "Sertifikat kedaluwarsa" if exp < time.time() else "Sertifikat bermasalah"
     return f'<span class="proto p-down">{name} ✗ {why}</span>'
@@ -1217,12 +1240,14 @@ def _proto_line(b, host=""):
 
 
 alias_row = ""
+legacy_rows = []
 up_count = 0
 down_hosts = []
 auth_hosts = []
-for host in BROKERS:
+for host in ALL_HOSTS:
     b = brokers[host]
-    is_alias = host == ALIAS_HOST
+    is_legacy = host in LEGACY_BROKERS
+    is_alias = host == ALIAS_HOST or is_legacy  # neither is counted in the X/N total
     down_caveat_title = ""
     if b["reachable"]:
         if not is_alias:
@@ -1269,11 +1294,12 @@ for host in BROKERS:
     uptime_pct = host_uptime_pct(host)
     uptime_label = f"{uptime_pct:.2f} % uptime" if uptime_pct is not None else "belum ada data"
     proto_html = _proto_line(b, host)
+    _role = "legacy" if is_legacy else "" if host == ALIAS_HOST else "core" if host.startswith("core") else "replicant"
     row_html = f'''
         <div class="row">
           <div class="row-top">
             <div class="row-left"><span class="dot {status_class}"></span><span class="host">{host}</span></div>
-            <div class="status {status_class}" {down_caveat_title}>{status_label}<span class="live-status" data-live-host="{host}" data-confirmed="{status_class}"></span>{actions_ping_html}</div>
+            <div class="status {status_class}" {down_caveat_title}>{status_label}<span class="live-status" data-live-host="{host}" data-role="{_role}" data-confirmed="{status_class}"></span>{actions_ping_html}</div>
           </div>
           {proto_html}
           <div class="bars">{day_bar_html(host)}</div>
@@ -1285,7 +1311,9 @@ for host in BROKERS:
             <span>Hari ini</span>
           </div>
         </div>'''
-    if is_alias:
+    if is_legacy:
+        legacy_rows.append(row_html)
+    elif is_alias:
         alias_row = row_html
     else:
         rows.append(row_html)
@@ -1464,6 +1492,22 @@ def _build_sites_html():
             '</span><span class="src-arrow">\u25be</span></summary>' + "".join(items) + '</details>')
 
 sites_html = _build_sites_html()
+
+
+def _build_legacy_html():
+    if not legacy_rows:
+        return ""
+    moved = "".join(
+        f'<div class="mv"><span class="mv-old">{_html.escape(o)}</span><span class="mv-arrow">\u2192</span>'
+        f'<span class="mv-new">{_html.escape(n)}</span></div>'
+        for o, n in RENAMED.items() if o in LEGACY_BROKERS)
+    return ('<h2 class="section-title">Pindah Nama</h2>'
+            '<details class="panel sites" id="legacy"><summary><span class="site-main">'
+            f'<b>{len(LEGACY_BROKERS)} nama lama</b> \u00b7 cluster pindah ke meshnode.my.id; nama lama masih dipantau sementara'
+            '</span><span class="src-arrow">\u25be</span></summary>'
+            + (f'<div class="mv-list">{moved}</div>' if moved else '') + "".join(legacy_rows) + '</details>')
+
+legacy_html = _build_legacy_html()
 commit_sha = os.environ.get("GITHUB_SHA", "")[:7] or "local"
 
 html = f'''<!doctype html>
@@ -1641,6 +1685,9 @@ html = f'''<!doctype html>
   .proto {{ white-space: nowrap; padding: 1px 8px; border-radius: 999px; border: 1px solid var(--border); color: var(--muted); background: var(--surf); }}
   .proto.p-up {{ color: var(--ok); border-color: var(--ok-dim); background: var(--ok-bg); }}
   .proto.p-warn {{ color: var(--warn); border-color: var(--warn-dim); background: var(--warn-bg); }}
+  .mv-list {{ padding: 4px 16px 10px; font-size: 13px; line-height: 1.9; }}
+  .mv {{ display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }}
+  .mv-old {{ color: var(--muted); }} .mv-arrow {{ color: var(--muted); }} .mv-new {{ font-weight: 600; }}
   .proto.p-down {{ color: var(--crit); border-color: var(--crit-dim); background: var(--crit-bg); }}
   /* Ticking freshness ("diperbarui X lalu") lives inline in the footer
      legend below, right next to what each color means -- 2026-09-09,
@@ -1842,6 +1889,7 @@ html = f'''<!doctype html>
     <div class="panel">{"".join(rows)}</div>
     <h2 class="section-title">Endpoint DNS Failover</h2>
     <div class="panel">{alias_row}</div>
+    {legacy_html}
     {sites_html}
     <h2 class="section-title">Riwayat Insiden</h2>
     <div class="incident-log">{_incident_log_html()}</div>
@@ -2034,7 +2082,7 @@ html = f'''<!doctype html>
       var PAGE_GENERATED_AT = {int(now)};
       var REASON_LABEL = {{
         dns_error: "DNS gagal resolve", refused: "Koneksi ditolak",
-        timeout: "Timeout", mqtt_rejected: "Ditolak broker", tls_error: "Sertifikat TLS bermasalah", down: "Down"
+        timeout: "Timeout", mqtt_rejected: "Ditolak broker", tls_error: "Sertifikat TLS bermasalah", tls_name: "Sertifikat untuk nama lain", down: "Down"
       }};
 
       var localCheckedAt = null;
@@ -2077,6 +2125,7 @@ html = f'''<!doctype html>
         }}
         if (r.status === "auth_error") return '<span class="proto p-down">' + name + ' \u2717 Autentikasi</span>';
         why = REASON_LABEL[r.reason] || "Down";
+        if (r.reason === "tls_name") return '<span class="proto p-warn">' + name + ' \u26a0 ' + why + '</span>';
         if (r.reason === "tls_error" && exp) why = exp < Date.now() / 1000 ? "Sertifikat kedaluwarsa" : "Sertifikat bermasalah";
         return '<span class="proto p-down">' + name + ' \u2717 ' + why + '</span>';
       }}
@@ -2374,8 +2423,8 @@ def _broker_section_html(host, is_first):
 
 _upd_dt2, _upd_abbr2, _ = _id_strftime_dmy(now, WIB)
 uptime_updated_str = _upd_dt2.strftime(f"%d {_upd_abbr2} %Y, %H:%M:%S WIB")
-_UPTIME_HOSTS = [MQTT_OVERALL_KEY] + BROKERS + [BOT_COMBINED_KEY]
-_UPTIME_LABELS = {h: h for h in BROKERS}
+_UPTIME_HOSTS = [MQTT_OVERALL_KEY] + ALL_HOSTS + [BOT_COMBINED_KEY]
+_UPTIME_LABELS = {h: h for h in ALL_HOSTS}
 _UPTIME_LABELS[MQTT_OVERALL_KEY] = MQTT_OVERALL_LABEL
 _UPTIME_LABELS[BOT_COMBINED_KEY] = BOT_COMBINED_LABEL
 _broker_sections = "".join(_broker_section_html(h, h == _UPTIME_HOSTS[0]) for h in _UPTIME_HOSTS)
