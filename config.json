@@ -73,5 +73,6 @@
     "mqtt6.meshnode.id": "mqtt6.meshnode.my.id",
     "mqtt7.meshnode.id": "core1.meshnode.my.id",
     "mqtt8.meshnode.id": "core2.meshnode.my.id"
-  }
+  },
+  "legacy_since": "19 Des 2026"
 }

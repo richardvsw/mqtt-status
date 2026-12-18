@@ -42,7 +42,7 @@ async function start() {
   route.style.cssText = 'padding:.6rem .8rem 0;font-size:.82rem;color:var(--text);text-align:center';
   box.append(route, stage, note);
   renderer.domElement.style.cssText = 'display:block;touch-action:pan-y;cursor:pointer';
-  document.querySelector('.panel').before(box);
+  (document.querySelector('.cluster-head') || document.querySelector('.panel')).before(box);
 
   const scene = new THREE.Scene(), spin = new THREE.Group();
   const camera = new THREE.PerspectiveCamera(40, 1, .1, 100);

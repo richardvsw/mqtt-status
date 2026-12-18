@@ -547,7 +547,7 @@ except Exception as e:
 
 brokers = {}
 _home_status = fetch_home_broker_status()
-for host in ALL_HOSTS:
+for host in BROKERS:   # 2026-12-19: old names are no longer checked or logged (see lama.html)
     _home_entry = _home_status.get(host)
     home_driven = _home_entry is not None
     if home_driven:
@@ -1244,9 +1244,10 @@ legacy_rows = []
 up_count = 0
 down_hosts = []
 auth_hosts = []
-for host in ALL_HOSTS:
+core_rows, repl_rows = [], []
+for host in BROKERS:
     b = brokers[host]
-    is_legacy = host in LEGACY_BROKERS
+    is_legacy = False
     is_alias = host == ALIAS_HOST or is_legacy  # neither is counted in the X/N total
     down_caveat_title = ""
     if b["reachable"]:
@@ -1312,12 +1313,11 @@ for host in ALL_HOSTS:
             <span>Hari ini</span>
           </div>{_hist_link}
         </div>'''
-    if is_legacy:
-        legacy_rows.append(row_html)
-    elif is_alias:
+    if is_alias:
         alias_row = row_html
     else:
         rows.append(row_html)
+        (core_rows if _role == "core" else repl_rows).append(row_html)
 
 # "Past Incidents" -- same spirit as status.claude.com's own past-
 # incidents log: a chronological, per-day list of what actually broke,
@@ -1495,15 +1495,6 @@ def _build_sites_html():
 sites_html = _build_sites_html()
 
 
-def _build_legacy_html():
-    if not legacy_rows:
-        return ""
-    return ('<h2 class="section-title">Server Lama</h2>'
-            '<details class="panel sites" id="legacy"><summary><span class="site-main">'
-            f'<b>{len(LEGACY_BROKERS)} server lama</b> \u00b7 status dan riwayat nama lama'
-            '</span><span class="src-arrow">\u25be</span></summary>' + "".join(legacy_rows) + '</details>')
-
-legacy_html = _build_legacy_html()
 commit_sha = os.environ.get("GITHUB_SHA", "")[:7] or "local"
 
 html = f'''<!doctype html>
@@ -1681,6 +1672,7 @@ html = f'''<!doctype html>
   .proto {{ white-space: nowrap; padding: 1px 8px; border-radius: 999px; border: 1px solid var(--border); color: var(--muted); background: var(--surf); }}
   .proto.p-up {{ color: var(--ok); border-color: var(--ok-dim); background: var(--ok-bg); }}
   .proto.p-warn {{ color: var(--warn); border-color: var(--warn-dim); background: var(--warn-bg); }}
+  .sec-n {{ font-size: .72rem; font-weight: 500; color: var(--muted); margin-left: .4rem; }}
   .hist-link {{ font-size: 12px; margin: 6px 0 2px; }}
   .hist-link a {{ color: var(--accent); text-decoration: none; }}
   .mv-list {{ padding: 4px 16px 10px; font-size: 13px; line-height: 1.9; }}
@@ -1883,16 +1875,13 @@ html = f'''<!doctype html>
       <span class="live-clock" id="live-clock" title="Waktu sekarang (WIB)"></span>
     </div>
     <div class="sub"><b id="up-count">{up_count}/{total}</b> broker aktif</div>
-    <div class="uptime-link"><a href="uptime.html">Lihat riwayat uptime lengkap →</a> · <a href="#legacy" id="legacy-link">Status server lama →</a> · <a href="bot-status.html">Status bot →</a></div>
-    <div class="panel">{"".join(rows)}</div>
-    <h2 class="section-title">Endpoint DNS Failover</h2>
+    <div class="uptime-link"><a href="uptime.html">Lihat riwayat uptime lengkap →</a> · <a href="lama.html">Status server lama →</a> · <a href="bot-status.html">Status bot →</a></div>
+    <h2 class="section-title cluster-head">Core <span class="sec-n">{len(core_rows)} server</span></h2>
+    <div class="panel">{"".join(core_rows)}</div>
+    <h2 class="section-title">Replikan <span class="sec-n">{len(repl_rows)} server</span></h2>
+    <div class="panel">{"".join(repl_rows)}</div>
+    <h2 class="section-title">Alamat Bersama</h2>
     <div class="panel">{alias_row}</div>
-    {legacy_html}
-    <script>(function () {{
-      function openLegacy() {{ var d = document.getElementById("legacy"); if (d && location.hash === "#legacy") {{ d.open = true; setTimeout(function () {{ d.scrollIntoView({{behavior: "smooth", block: "start"}}); }}, 50); }} }}
-      openLegacy(); window.addEventListener("hashchange", openLegacy);
-      var l = document.getElementById("legacy-link"); if (l) l.addEventListener("click", function () {{ setTimeout(openLegacy, 0); }});
-    }})();</script>
     {sites_html}
     <h2 class="section-title">Riwayat Insiden</h2>
     <div class="incident-log">{_incident_log_html()}</div>
@@ -2184,7 +2173,7 @@ html = f'''<!doctype html>
       // (used whenever the live feed is stale or unreachable).
       function applyLive(data, age) {{
         snapshot();
-        var cluster = document.querySelectorAll(".panel")[0].querySelectorAll("[data-live-host]");
+        var cluster = document.querySelectorAll('[data-live-host][data-role="core"], [data-live-host][data-role="replicant"]');
         var downNames = [], authNames = [], upN = 0;
         cluster.forEach(function (el) {{
           var host = el.dataset.liveHost;
@@ -2246,7 +2235,7 @@ html = f'''<!doctype html>
     }})();
   </script>
 <script type="module" src="assets/bg3d.js?v=4"></script>
-<script type="module" src="assets/status3d.js?v=14"></script>
+<script type="module" src="assets/status3d.js?v=15"></script>
 </body>
 </html>
 '''
@@ -2254,6 +2243,60 @@ html = f'''<!doctype html>
 with open(OUT_PATH, "w") as f:
     f.write(html)
 print(f"wrote {OUT_PATH} ({up_count}/{total} brokers up)")
+
+
+# 2026-12-19: archive page for the old meshnode.id names. They are NOT checked or
+# logged any more; this only draws their stored history (last 30 days) and an
+# animation of the old topology (the shared address plus mqtt1-8).
+LEGACY_OLD_NODES = [h for h in LEGACY_BROKERS if h != "mqtt.meshnode.id"]
+LEGACY_HUB = "mqtt.meshnode.id"
+_legacy_since = _html.escape(str(CONFIG.get("legacy_since") or "19 Des 2026"))
+def _legacy_row(host, role=""):
+    up = host_uptime_pct(host)
+    ul = f"{up:.2f} % uptime" if up is not None else "belum ada data"
+    return f"""
+        <div class="row">
+          <div class="row-top">
+            <div class="row-left"><span class="dot archive"></span><span class="host">{host}</span></div>
+            <div class="status archive">Arsip<span class="live-status" data-live-host="{host}" data-role="{role}" data-confirmed="archive"></span></div>
+          </div>
+          <div class="bars">{day_bar_html(host)}</div>
+          <div class="bars-caption row-caption">
+            <span>{HISTORY_DAYS} hari lalu</span>
+            <span class="caption-line"></span>
+            <span>{ul}</span>
+            <span class="caption-line"></span>
+            <span>Dipantau sampai {_legacy_since}</span>
+          </div>
+          <div class="hist-link"><a href="uptime.html#{host}">Riwayat lengkap {host} →</a></div>
+        </div>"""
+_head = html[:html.index("<body>")].replace("<title>MQTT Status</title>", "<title>Server Lama — MQTT Status</title>")
+_head = _head.replace("</style>", "  .dot.archive {{ background: var(--faint); box-shadow: none; }}\n  .status.archive {{ color: var(--muted); }}\n</style>", 1) if "{{" not in _head else _head.replace("</style>", "  .dot.archive { background: var(--faint); box-shadow: none; }\n  .status.archive { color: var(--muted); }\n</style>", 1)
+lama_html = _head + f"""<body>
+  <div class="banner info" id="main-banner"><span class="banner-icon">\u2139</span><span id="main-banner-text">Arsip: server lama (meshnode.id) tidak dipantau lagi sejak {_legacy_since}. Yang tampil adalah catatan terakhir.</span></div>
+  <div class="wrap">
+    <div class="titlebar">
+      <a href="https://meshnode.id/wp-content/uploads/2026/06/meshnodeid.png" target="_blank" rel="noopener"><img class="glyph" src="https://meshnode.id/wp-content/uploads/2026/06/meshnodeid.png" alt="meshnode.id"></a>
+      <h1>Server Lama</h1>
+    </div>
+    <div class="sub"><b>{len(LEGACY_OLD_NODES)}</b> server · tidak dipantau lagi</div>
+    <div class="uptime-link"><a href="index.html">← Status terkini</a> · <a href="uptime.html#{LEGACY_OLD_NODES[0] if LEGACY_OLD_NODES else ''}">Riwayat uptime →</a></div>
+    <h2 class="section-title cluster-head">Server</h2>
+    <div class="panel">{"".join(_legacy_row(h) for h in LEGACY_OLD_NODES)}</div>
+    <h2 class="section-title">Alamat Bersama (lama)</h2>
+    <div class="panel">{_legacy_row(LEGACY_HUB, "")}</div>
+    <footer>Commit {commit_sha} · Diperbarui {updated_str} · <a href="https://github.com/richardvsw/mqtt-status">Sumber di GitHub</a></footer>
+    <div class="powered">Powered by <img src="assets/powered-by.jpg" alt="Meshtastic Indonesia" title="Meshtastic Indonesia" width="40" height="40"></div>
+  </div>
+<script type="module" src="assets/bg3d.js?v=4"></script>
+<script type="module" src="assets/old3d.js?v=1"></script>
+</body>
+</html>
+"""
+if LEGACY_BROKERS:
+    with open("lama.html", "w") as f:
+        f.write(lama_html)
+    print("wrote lama.html")
 
 # 2026-08-22: everything from here on (uptime.html) reads a MERGED
 # history that also includes mesh_bot/meshtasticd/lxc-monitor, written
