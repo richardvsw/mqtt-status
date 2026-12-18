@@ -2,16 +2,18 @@
   "_help": "The one file to edit. brokers = hosts to monitor. notice = banner on the MQTT status page (empty = none). sites = community sites list. bot_notice = banner on the bot status page (empty = none). Keep it valid JSON: commas between items, no comma after the last one.",
   "brokers": [
     "mqtt.meshnode.id",
-    "mqtt1.meshnode.id",
-    "mqtt2.meshnode.id",
-    "mqtt3.meshnode.id",
-    "mqtt4.meshnode.id",
-    "mqtt5.meshnode.id",
-    "mqtt6.meshnode.id",
-    "mqtt7.meshnode.id",
-    "mqtt8.meshnode.id"
+    "core1.meshnode.my.id",
+    "core2.meshnode.my.id",
+    "core3.meshnode.my.id",
+    "core4.meshnode.my.id",
+    "mqtt1.meshnode.my.id",
+    "mqtt2.meshnode.my.id",
+    "mqtt3.meshnode.my.id",
+    "mqtt4.meshnode.my.id",
+    "mqtt5.meshnode.my.id",
+    "mqtt6.meshnode.my.id"
   ],
-  "notice": "Untuk koneksi yang lebih andal, gunakan mqtt.meshnode.id. Alamat ini otomatis diarahkan ke broker yang sedang aktif.",
+  "notice": "Cluster komunitas sedang pindah ke nama baru meshnode.my.id (core1-4 dan mqtt1-6). Untuk koneksi yang lebih andal, gunakan mqtt.meshnode.id; alamat ini diarahkan ke broker yang aktif.",
   "sites": [
     {
       "name": "Meshnode.id",
