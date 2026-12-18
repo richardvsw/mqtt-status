@@ -63,16 +63,6 @@
     "mqtt7.meshnode.id",
     "mqtt8.meshnode.id"
   ],
-  "renamed": {
-    "mqtt.meshnode.id": "mqtt.meshnode.my.id",
-    "mqtt1.meshnode.id": "core4.meshnode.my.id",
-    "mqtt2.meshnode.id": "mqtt2.meshnode.my.id",
-    "mqtt3.meshnode.id": "mqtt3.meshnode.my.id",
-    "mqtt4.meshnode.id": "mqtt1.meshnode.my.id",
-    "mqtt5.meshnode.id": "mqtt5.meshnode.my.id",
-    "mqtt6.meshnode.id": "mqtt6.meshnode.my.id",
-    "mqtt7.meshnode.id": "core1.meshnode.my.id",
-    "mqtt8.meshnode.id": "core2.meshnode.my.id"
-  },
+  "renamed": {},
   "legacy_since": "19 Des 2026"
 }
