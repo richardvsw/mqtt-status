@@ -1295,6 +1295,7 @@ for host in ALL_HOSTS:
     uptime_label = f"{uptime_pct:.2f} % uptime" if uptime_pct is not None else "belum ada data"
     proto_html = _proto_line(b, host)
     _role = "legacy" if is_legacy else "" if host == ALIAS_HOST else "core" if host.startswith("core") else "replicant"
+    _hist_link = f'<div class="hist-link"><a href="uptime.html#{host}">Riwayat lengkap {host} →</a></div>' if is_legacy else ""
     row_html = f'''
         <div class="row">
           <div class="row-top">
@@ -1309,7 +1310,7 @@ for host in ALL_HOSTS:
             <span>{uptime_label}</span>
             <span class="caption-line"></span>
             <span>Hari ini</span>
-          </div>
+          </div>{_hist_link}
         </div>'''
     if is_legacy:
         legacy_rows.append(row_html)
@@ -1685,6 +1686,8 @@ html = f'''<!doctype html>
   .proto {{ white-space: nowrap; padding: 1px 8px; border-radius: 999px; border: 1px solid var(--border); color: var(--muted); background: var(--surf); }}
   .proto.p-up {{ color: var(--ok); border-color: var(--ok-dim); background: var(--ok-bg); }}
   .proto.p-warn {{ color: var(--warn); border-color: var(--warn-dim); background: var(--warn-bg); }}
+  .hist-link {{ font-size: 12px; margin: 6px 0 2px; }}
+  .hist-link a {{ color: var(--accent); text-decoration: none; }}
   .mv-list {{ padding: 4px 16px 10px; font-size: 13px; line-height: 1.9; }}
   .mv {{ display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }}
   .mv-old {{ color: var(--muted); }} .mv-arrow {{ color: var(--muted); }} .mv-new {{ font-weight: 600; }}
@@ -1885,11 +1888,16 @@ html = f'''<!doctype html>
       <span class="live-clock" id="live-clock" title="Waktu sekarang (WIB)"></span>
     </div>
     <div class="sub"><b id="up-count">{up_count}/{total}</b> broker aktif</div>
-    <div class="uptime-link"><a href="uptime.html">Lihat riwayat uptime lengkap →</a> · <a href="bot-status.html">Status bot →</a></div>
+    <div class="uptime-link"><a href="uptime.html">Lihat riwayat uptime lengkap →</a> · <a href="#legacy" id="legacy-link">Status server lama →</a> · <a href="bot-status.html">Status bot →</a></div>
     <div class="panel">{"".join(rows)}</div>
     <h2 class="section-title">Endpoint DNS Failover</h2>
     <div class="panel">{alias_row}</div>
     {legacy_html}
+    <script>(function () {{
+      function openLegacy() {{ var d = document.getElementById("legacy"); if (d && location.hash === "#legacy") {{ d.open = true; setTimeout(function () {{ d.scrollIntoView({{behavior: "smooth", block: "start"}}); }}, 50); }} }}
+      openLegacy(); window.addEventListener("hashchange", openLegacy);
+      var l = document.getElementById("legacy-link"); if (l) l.addEventListener("click", function () {{ setTimeout(openLegacy, 0); }});
+    }})();</script>
     {sites_html}
     <h2 class="section-title">Riwayat Insiden</h2>
     <div class="incident-log">{_incident_log_html()}</div>
@@ -2428,7 +2436,10 @@ _UPTIME_LABELS = {h: h for h in ALL_HOSTS}
 _UPTIME_LABELS[MQTT_OVERALL_KEY] = MQTT_OVERALL_LABEL
 _UPTIME_LABELS[BOT_COMBINED_KEY] = BOT_COMBINED_LABEL
 _broker_sections = "".join(_broker_section_html(h, h == _UPTIME_HOSTS[0]) for h in _UPTIME_HOSTS)
-_broker_options = "".join(f'<option value="{h}">{_UPTIME_LABELS[h]}</option>' for h in _UPTIME_HOSTS)
+_broker_options = "".join(f'<option value="{h}">{_UPTIME_LABELS[h]}</option>' for h in _UPTIME_HOSTS if h not in LEGACY_BROKERS)
+if LEGACY_BROKERS:  # 2026-12-19: the old names' own history, kept reachable under a separate group
+    _broker_options += '<optgroup label="Server lama (nama lama)">' + "".join(
+        f'<option value="{h}">{_UPTIME_LABELS[h]}</option>' for h in LEGACY_BROKERS) + '</optgroup>'
 
 uptime_html = f"""<!doctype html>
 <html lang="id">
@@ -2710,6 +2721,14 @@ uptime_html = f"""<!doctype html>
     prevBtn.addEventListener("click", function () {{ windowStart -= WINDOW_SIZE; renderWindow(); }});
     nextBtn.addEventListener("click", function () {{ windowStart += WINDOW_SIZE; renderWindow(); }});
 
+    (function pickFromLink() {{
+      var h = decodeURIComponent((location.hash || "").slice(1));
+      if (h && brokerSelect.querySelector('option[value="' + h.replace(/"/g, "") + '"]')) {{
+        brokerSelect.value = h;
+        document.querySelectorAll(".cal-broker").forEach(function (b) {{ b.style.display = "none"; }});
+        var b2 = activeBrokerEl(); if (b2) b2.style.display = "";
+      }}
+    }})();
     (function initWindow() {{
       var broker = activeBrokerEl();
       var months = broker ? broker.querySelectorAll(".cal-month").length : 0;
