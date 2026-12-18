@@ -13,7 +13,7 @@
     "mqtt5.meshnode.my.id",
     "mqtt6.meshnode.my.id"
   ],
-  "notice": "Cluster komunitas sedang pindah ke nama baru meshnode.my.id (core1-4 dan mqtt1-6). Untuk koneksi yang lebih andal, gunakan mqtt.meshnode.id; alamat ini diarahkan ke broker yang aktif.",
+  "notice": "Cluster meshnode kini memakai nama baru meshnode.my.id (4 core dan 6 replikan). Untuk koneksi paling andal, tetap pakai mqtt.meshnode.id: alamat ini otomatis diarahkan ke broker yang aktif.",
   "sites": [
     {
       "name": "Meshnode.id",
