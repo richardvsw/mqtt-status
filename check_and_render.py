@@ -1235,6 +1235,10 @@ def _proto_chip(name, r):
 
 
 def _proto_line(b, host=""):
+    # 2026-12-19: Plain / TLS pills are shown ONLY on the shared address (user's call);
+    # individual servers just show up/down and ping.
+    if host != ALIAS_HOST:
+        return ""
     chips = _proto_chip("Plain", b.get("plain")) + _proto_chip("TLS", b.get("tls"))
     return f'<div class="proto-line" data-proto-host="{host}">{chips}</div>' if chips else ""
 
@@ -2187,7 +2191,10 @@ html = f'''<!doctype html>
             return;
           }}
           var pl = row.querySelector(".proto-line");
-          if (pl && (b.plain || b.tls)) pl.innerHTML = chip("Plain", b.plain) + chip("TLS", b.tls);
+          if (pl && (b.plain || b.tls)) {{
+            var tlsR = (b.tls && b.tls.reason === "tls_name" && host !== "{ALIAS_HOST}") ? null : b.tls;
+            pl.innerHTML = chip("Plain", b.plain) + chip("TLS", tlsR);
+          }}
           var cls, label;
           if (b.status === "up") {{ cls = "up"; label = "Aktif"; upN++; }}
           else if (b.status === "auth_error") {{ cls = "autherr"; label = "Autentikasi Ditolak"; authNames.push(host); }}
