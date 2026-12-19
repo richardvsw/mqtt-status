@@ -23,7 +23,7 @@
   // blink (and rebuilt the 3D scene) even when nothing had changed. Now it only asks for a fresh copy
   // and reloads when the generator has published a newer one (about every 10 minutes). The live
   // data on the page keeps updating by itself in between.
-  var PAGE_GEN = 1797689431;
+  var PAGE_GEN = 1797690018;
   setInterval(function () {
     fetch(location.pathname + "?_=" + Date.now(), { cache: "no-store" })
       .then(function (r) { return r.text(); })
@@ -367,7 +367,7 @@
         async src="//gc.zgo.at/count.js"></script>
 </head>
 <body>
-  <div class="banner warn" id="main-banner"><span class="banner-icon">!</span><span id="main-banner-text">Gangguan Sebagian — core1.meshnode.my.id, core4.meshnode.my.id, mqtt2.meshnode.my.id, mqtt3.meshnode.my.id Down</span></div>
+  <div class="banner warn" id="main-banner"><span class="banner-icon">!</span><span id="main-banner-text">Gangguan Sebagian — mqtt3.meshnode.my.id Down</span></div>
   <div class="banner info"><span class="banner-icon">ℹ</span>Broker meshnode kini berada di domain meshnode.my.id (4 core dan 6 replikan). Untuk koneksi paling andal, gunakan mqtt.meshnode.my.id: otomatis diarahkan ke broker yang aktif.</div>
   <div class="wrap">
     <div class="titlebar">
@@ -375,21 +375,21 @@
       <h1>MQTT Status</h1>
       <span class="live-clock" id="live-clock" title="Waktu sekarang (WIB)"></span>
     </div>
-    <div class="sub"><b id="up-count">6/10</b> broker aktif</div>
+    <div class="sub"><b id="up-count">9/10</b> broker aktif</div>
     <div class="uptime-link"><a href="uptime.html">Lihat riwayat uptime lengkap →</a> · <a href="lama.html">Status server lama →</a> · <a href="bot-status.html">Status bot →</a></div>
     <h2 class="section-title cluster-head">Core <span class="sec-n">4 server</span></h2>
     <div class="panel">
         <div class="row">
           <div class="row-top">
-            <div class="row-left"><span class="dot down"></span><span class="host">core1.meshnode.my.id</span></div>
-            <div class="status down" >Down · 38dtk<span class="live-status" data-live-host="core1.meshnode.my.id" data-role="core" data-confirmed="down"></span></div>
+            <div class="row-left"><span class="dot up"></span><span class="host">core1.meshnode.my.id</span></div>
+            <div class="status up" >Aktif<span class="live-status" data-live-host="core1.meshnode.my.id" data-role="core" data-confirmed="up"></span> · <span class="ping ping-ci">105ms</span></div>
           </div>
           
           <div class="bars"><div class="bar nodata" data-date="2026-11-20" data-status="nodata"></div><div class="bar nodata" data-date="2026-11-21" data-status="nodata"></div><div class="bar nodata" data-date="2026-11-22" data-status="nodata"></div><div class="bar nodata" data-date="2026-11-23" data-status="nodata"></div><div class="bar nodata" data-date="2026-11-24" data-status="nodata"></div><div class="bar nodata" data-date="2026-11-25" data-status="nodata"></div><div class="bar nodata" data-date="2026-11-26" data-status="nodata"></div><div class="bar nodata" data-date="2026-11-27" data-status="nodata"></div><div class="bar nodata" data-date="2026-11-28" data-status="nodata"></div><div class="bar nodata" data-date="2026-11-29" data-status="nodata"></div><div class="bar nodata" data-date="2026-11-30" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-01" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-02" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-03" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-04" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-05" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-06" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-07" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-08" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-09" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-10" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-11" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-12" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-13" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-14" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-15" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-16" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-17" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-18" data-status="nodata"></div><div class="bar" style="background:#76ad2a" data-date="2026-12-19" data-status="up" data-pct="99" data-today="1" data-incidents="[]"></div></div>
           <div class="bars-caption row-caption">
             <span>30 hari lalu</span>
             <span class="caption-line"></span>
-            <span>99.01 % uptime</span>
+            <span>99.02 % uptime</span>
             <span class="caption-line"></span>
             <span>Hari ini</span>
           </div>
@@ -412,7 +412,7 @@
         <div class="row">
           <div class="row-top">
             <div class="row-left"><span class="dot up"></span><span class="host">core3.meshnode.my.id</span></div>
-            <div class="status up" >Aktif<span class="live-status" data-live-host="core3.meshnode.my.id" data-role="core" data-confirmed="up"></span> · <span class="ping ping-ci">137ms</span></div>
+            <div class="status up" >Aktif<span class="live-status" data-live-host="core3.meshnode.my.id" data-role="core" data-confirmed="up"></span> · <span class="ping ping-ci">132ms</span></div>
           </div>
           
           <div class="bars"><div class="bar nodata" data-date="2026-11-20" data-status="nodata"></div><div class="bar nodata" data-date="2026-11-21" data-status="nodata"></div><div class="bar nodata" data-date="2026-11-22" data-status="nodata"></div><div class="bar nodata" data-date="2026-11-23" data-status="nodata"></div><div class="bar nodata" data-date="2026-11-24" data-status="nodata"></div><div class="bar nodata" data-date="2026-11-25" data-status="nodata"></div><div class="bar nodata" data-date="2026-11-26" data-status="nodata"></div><div class="bar nodata" data-date="2026-11-27" data-status="nodata"></div><div class="bar nodata" data-date="2026-11-28" data-status="nodata"></div><div class="bar nodata" data-date="2026-11-29" data-status="nodata"></div><div class="bar nodata" data-date="2026-11-30" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-01" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-02" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-03" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-04" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-05" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-06" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-07" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-08" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-09" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-10" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-11" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-12" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-13" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-14" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-15" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-16" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-17" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-18" data-status="nodata"></div><div class="bar" style="background:#76ad2a" data-date="2026-12-19" data-status="up" data-pct="100" data-today="1" data-incidents="[]"></div></div>
@@ -426,15 +426,15 @@
         </div>
         <div class="row">
           <div class="row-top">
-            <div class="row-left"><span class="dot down"></span><span class="host">core4.meshnode.my.id</span></div>
-            <div class="status down" >Down · 33dtk<span class="live-status" data-live-host="core4.meshnode.my.id" data-role="core" data-confirmed="down"></span></div>
+            <div class="row-left"><span class="dot up"></span><span class="host">core4.meshnode.my.id</span></div>
+            <div class="status up" >Aktif<span class="live-status" data-live-host="core4.meshnode.my.id" data-role="core" data-confirmed="up"></span> · <span class="ping ping-ci">105ms</span></div>
           </div>
           
-          <div class="bars"><div class="bar nodata" data-date="2026-11-20" data-status="nodata"></div><div class="bar nodata" data-date="2026-11-21" data-status="nodata"></div><div class="bar nodata" data-date="2026-11-22" data-status="nodata"></div><div class="bar nodata" data-date="2026-11-23" data-status="nodata"></div><div class="bar nodata" data-date="2026-11-24" data-status="nodata"></div><div class="bar nodata" data-date="2026-11-25" data-status="nodata"></div><div class="bar nodata" data-date="2026-11-26" data-status="nodata"></div><div class="bar nodata" data-date="2026-11-27" data-status="nodata"></div><div class="bar nodata" data-date="2026-11-28" data-status="nodata"></div><div class="bar nodata" data-date="2026-11-29" data-status="nodata"></div><div class="bar nodata" data-date="2026-11-30" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-01" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-02" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-03" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-04" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-05" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-06" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-07" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-08" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-09" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-10" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-11" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-12" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-13" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-14" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-15" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-16" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-17" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-18" data-status="nodata"></div><div class="bar" style="background:#76ad2a" data-date="2026-12-19" data-status="up" data-pct="99" data-today="1" data-incidents="[]"></div></div>
+          <div class="bars"><div class="bar nodata" data-date="2026-11-20" data-status="nodata"></div><div class="bar nodata" data-date="2026-11-21" data-status="nodata"></div><div class="bar nodata" data-date="2026-11-22" data-status="nodata"></div><div class="bar nodata" data-date="2026-11-23" data-status="nodata"></div><div class="bar nodata" data-date="2026-11-24" data-status="nodata"></div><div class="bar nodata" data-date="2026-11-25" data-status="nodata"></div><div class="bar nodata" data-date="2026-11-26" data-status="nodata"></div><div class="bar nodata" data-date="2026-11-27" data-status="nodata"></div><div class="bar nodata" data-date="2026-11-28" data-status="nodata"></div><div class="bar nodata" data-date="2026-11-29" data-status="nodata"></div><div class="bar nodata" data-date="2026-11-30" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-01" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-02" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-03" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-04" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-05" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-06" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-07" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-08" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-09" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-10" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-11" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-12" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-13" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-14" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-15" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-16" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-17" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-18" data-status="nodata"></div><div class="bar" style="background:#a6b22a" data-date="2026-12-19" data-status="warn" data-pct="99" data-today="1" data-incidents="[{&quot;kind&quot;: &quot;down&quot;, &quot;label&quot;: &quot;Down&quot;, &quot;seconds&quot;: 229.25070476531982, &quot;start_clock&quot;: &quot;21:09&quot;, &quot;end_clock&quot;: &quot;21:13&quot;}]"></div></div>
           <div class="bars-caption row-caption">
             <span>30 hari lalu</span>
             <span class="caption-line"></span>
-            <span>99.01 % uptime</span>
+            <span>99.02 % uptime</span>
             <span class="caption-line"></span>
             <span>Hari ini</span>
           </div>
@@ -444,7 +444,7 @@
         <div class="row">
           <div class="row-top">
             <div class="row-left"><span class="dot up"></span><span class="host">mqtt1.meshnode.my.id</span></div>
-            <div class="status up" >Aktif<span class="live-status" data-live-host="mqtt1.meshnode.my.id" data-role="replicant" data-confirmed="up"></span> · <span class="ping ping-ci">106ms</span></div>
+            <div class="status up" >Aktif<span class="live-status" data-live-host="mqtt1.meshnode.my.id" data-role="replicant" data-confirmed="up"></span> · <span class="ping ping-ci">2115ms</span></div>
           </div>
           
           <div class="bars"><div class="bar nodata" data-date="2026-11-20" data-status="nodata"></div><div class="bar nodata" data-date="2026-11-21" data-status="nodata"></div><div class="bar nodata" data-date="2026-11-22" data-status="nodata"></div><div class="bar nodata" data-date="2026-11-23" data-status="nodata"></div><div class="bar nodata" data-date="2026-11-24" data-status="nodata"></div><div class="bar nodata" data-date="2026-11-25" data-status="nodata"></div><div class="bar nodata" data-date="2026-11-26" data-status="nodata"></div><div class="bar nodata" data-date="2026-11-27" data-status="nodata"></div><div class="bar nodata" data-date="2026-11-28" data-status="nodata"></div><div class="bar nodata" data-date="2026-11-29" data-status="nodata"></div><div class="bar nodata" data-date="2026-11-30" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-01" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-02" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-03" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-04" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-05" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-06" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-07" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-08" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-09" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-10" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-11" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-12" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-13" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-14" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-15" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-16" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-17" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-18" data-status="nodata"></div><div class="bar" style="background:#76ad2a" data-date="2026-12-19" data-status="up" data-pct="100" data-today="1" data-incidents="[]"></div></div>
@@ -458,15 +458,15 @@
         </div>
         <div class="row">
           <div class="row-top">
-            <div class="row-left"><span class="dot down"></span><span class="host">mqtt2.meshnode.my.id</span></div>
-            <div class="status down" >Down · 28dtk<span class="live-status" data-live-host="mqtt2.meshnode.my.id" data-role="replicant" data-confirmed="down"></span></div>
+            <div class="row-left"><span class="dot up"></span><span class="host">mqtt2.meshnode.my.id</span></div>
+            <div class="status up" >Aktif<span class="live-status" data-live-host="mqtt2.meshnode.my.id" data-role="replicant" data-confirmed="up"></span> · <span class="ping ping-ci">232ms</span></div>
           </div>
           
-          <div class="bars"><div class="bar nodata" data-date="2026-11-20" data-status="nodata"></div><div class="bar nodata" data-date="2026-11-21" data-status="nodata"></div><div class="bar nodata" data-date="2026-11-22" data-status="nodata"></div><div class="bar nodata" data-date="2026-11-23" data-status="nodata"></div><div class="bar nodata" data-date="2026-11-24" data-status="nodata"></div><div class="bar nodata" data-date="2026-11-25" data-status="nodata"></div><div class="bar nodata" data-date="2026-11-26" data-status="nodata"></div><div class="bar nodata" data-date="2026-11-27" data-status="nodata"></div><div class="bar nodata" data-date="2026-11-28" data-status="nodata"></div><div class="bar nodata" data-date="2026-11-29" data-status="nodata"></div><div class="bar nodata" data-date="2026-11-30" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-01" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-02" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-03" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-04" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-05" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-06" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-07" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-08" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-09" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-10" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-11" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-12" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-13" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-14" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-15" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-16" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-17" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-18" data-status="nodata"></div><div class="bar" style="background:#76ad2a" data-date="2026-12-19" data-status="up" data-pct="99" data-today="1" data-incidents="[]"></div></div>
+          <div class="bars"><div class="bar nodata" data-date="2026-11-20" data-status="nodata"></div><div class="bar nodata" data-date="2026-11-21" data-status="nodata"></div><div class="bar nodata" data-date="2026-11-22" data-status="nodata"></div><div class="bar nodata" data-date="2026-11-23" data-status="nodata"></div><div class="bar nodata" data-date="2026-11-24" data-status="nodata"></div><div class="bar nodata" data-date="2026-11-25" data-status="nodata"></div><div class="bar nodata" data-date="2026-11-26" data-status="nodata"></div><div class="bar nodata" data-date="2026-11-27" data-status="nodata"></div><div class="bar nodata" data-date="2026-11-28" data-status="nodata"></div><div class="bar nodata" data-date="2026-11-29" data-status="nodata"></div><div class="bar nodata" data-date="2026-11-30" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-01" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-02" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-03" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-04" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-05" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-06" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-07" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-08" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-09" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-10" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-11" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-12" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-13" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-14" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-15" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-16" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-17" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-18" data-status="nodata"></div><div class="bar" style="background:#a6b22a" data-date="2026-12-19" data-status="warn" data-pct="99" data-today="1" data-incidents="[{&quot;kind&quot;: &quot;down&quot;, &quot;label&quot;: &quot;Down&quot;, &quot;seconds&quot;: 316.1833653450012, &quot;start_clock&quot;: &quot;21:10&quot;, &quot;end_clock&quot;: &quot;21:15&quot;}]"></div></div>
           <div class="bars-caption row-caption">
             <span>30 hari lalu</span>
             <span class="caption-line"></span>
-            <span>99.01 % uptime</span>
+            <span>99.02 % uptime</span>
             <span class="caption-line"></span>
             <span>Hari ini</span>
           </div>
@@ -474,14 +474,14 @@
         <div class="row">
           <div class="row-top">
             <div class="row-left"><span class="dot down"></span><span class="host">mqtt3.meshnode.my.id</span></div>
-            <div class="status down" >Koneksi Ditolak · 11j 13m<span class="live-status" data-live-host="mqtt3.meshnode.my.id" data-role="replicant" data-confirmed="down"></span></div>
+            <div class="status down" >Koneksi Ditolak · 11j 23m<span class="live-status" data-live-host="mqtt3.meshnode.my.id" data-role="replicant" data-confirmed="down"></span></div>
           </div>
           
-          <div class="bars"><div class="bar nodata" data-date="2026-11-20" data-status="nodata"></div><div class="bar nodata" data-date="2026-11-21" data-status="nodata"></div><div class="bar nodata" data-date="2026-11-22" data-status="nodata"></div><div class="bar nodata" data-date="2026-11-23" data-status="nodata"></div><div class="bar nodata" data-date="2026-11-24" data-status="nodata"></div><div class="bar nodata" data-date="2026-11-25" data-status="nodata"></div><div class="bar nodata" data-date="2026-11-26" data-status="nodata"></div><div class="bar nodata" data-date="2026-11-27" data-status="nodata"></div><div class="bar nodata" data-date="2026-11-28" data-status="nodata"></div><div class="bar nodata" data-date="2026-11-29" data-status="nodata"></div><div class="bar nodata" data-date="2026-11-30" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-01" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-02" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-03" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-04" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-05" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-06" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-07" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-08" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-09" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-10" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-11" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-12" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-13" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-14" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-15" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-16" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-17" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-18" data-status="nodata"></div><div class="bar" style="background:#e3503d" data-date="2026-12-19" data-status="down" data-pct="33" data-today="1" data-incidents="[{&quot;kind&quot;: &quot;down&quot;, &quot;label&quot;: &quot;Koneksi Ditolak&quot;, &quot;seconds&quot;: 40439.2652220726, &quot;start_clock&quot;: &quot;09:56&quot;, &quot;end_clock&quot;: &quot;sekarang&quot;}]"></div></div>
+          <div class="bars"><div class="bar nodata" data-date="2026-11-20" data-status="nodata"></div><div class="bar nodata" data-date="2026-11-21" data-status="nodata"></div><div class="bar nodata" data-date="2026-11-22" data-status="nodata"></div><div class="bar nodata" data-date="2026-11-23" data-status="nodata"></div><div class="bar nodata" data-date="2026-11-24" data-status="nodata"></div><div class="bar nodata" data-date="2026-11-25" data-status="nodata"></div><div class="bar nodata" data-date="2026-11-26" data-status="nodata"></div><div class="bar nodata" data-date="2026-11-27" data-status="nodata"></div><div class="bar nodata" data-date="2026-11-28" data-status="nodata"></div><div class="bar nodata" data-date="2026-11-29" data-status="nodata"></div><div class="bar nodata" data-date="2026-11-30" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-01" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-02" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-03" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-04" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-05" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-06" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-07" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-08" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-09" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-10" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-11" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-12" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-13" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-14" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-15" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-16" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-17" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-18" data-status="nodata"></div><div class="bar" style="background:#e3503d" data-date="2026-12-19" data-status="down" data-pct="32" data-today="1" data-incidents="[{&quot;kind&quot;: &quot;down&quot;, &quot;label&quot;: &quot;Koneksi Ditolak&quot;, &quot;seconds&quot;: 41026.437636613846, &quot;start_clock&quot;: &quot;09:56&quot;, &quot;end_clock&quot;: &quot;sekarang&quot;}]"></div></div>
           <div class="bars-caption row-caption">
             <span>30 hari lalu</span>
             <span class="caption-line"></span>
-            <span>32.67 % uptime</span>
+            <span>32.35 % uptime</span>
             <span class="caption-line"></span>
             <span>Hari ini</span>
           </div>
@@ -489,7 +489,7 @@
         <div class="row">
           <div class="row-top">
             <div class="row-left"><span class="dot up"></span><span class="host">mqtt4.meshnode.my.id</span></div>
-            <div class="status up" >Aktif<span class="live-status" data-live-host="mqtt4.meshnode.my.id" data-role="replicant" data-confirmed="up"></span> · <span class="ping ping-ci">125ms</span></div>
+            <div class="status up" >Aktif<span class="live-status" data-live-host="mqtt4.meshnode.my.id" data-role="replicant" data-confirmed="up"></span> · <span class="ping ping-ci">2158ms</span></div>
           </div>
           
           <div class="bars"><div class="bar nodata" data-date="2026-11-20" data-status="nodata"></div><div class="bar nodata" data-date="2026-11-21" data-status="nodata"></div><div class="bar nodata" data-date="2026-11-22" data-status="nodata"></div><div class="bar nodata" data-date="2026-11-23" data-status="nodata"></div><div class="bar nodata" data-date="2026-11-24" data-status="nodata"></div><div class="bar nodata" data-date="2026-11-25" data-status="nodata"></div><div class="bar nodata" data-date="2026-11-26" data-status="nodata"></div><div class="bar nodata" data-date="2026-11-27" data-status="nodata"></div><div class="bar nodata" data-date="2026-11-28" data-status="nodata"></div><div class="bar nodata" data-date="2026-11-29" data-status="nodata"></div><div class="bar nodata" data-date="2026-11-30" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-01" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-02" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-03" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-04" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-05" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-06" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-07" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-08" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-09" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-10" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-11" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-12" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-13" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-14" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-15" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-16" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-17" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-18" data-status="nodata"></div><div class="bar" style="background:#76ad2a" data-date="2026-12-19" data-status="up" data-pct="100" data-today="1" data-incidents="[]"></div></div>
@@ -504,7 +504,7 @@
         <div class="row">
           <div class="row-top">
             <div class="row-left"><span class="dot up"></span><span class="host">mqtt5.meshnode.my.id</span></div>
-            <div class="status up" >Aktif<span class="live-status" data-live-host="mqtt5.meshnode.my.id" data-role="replicant" data-confirmed="up"></span> · <span class="ping ping-ci">107ms</span></div>
+            <div class="status up" >Aktif<span class="live-status" data-live-host="mqtt5.meshnode.my.id" data-role="replicant" data-confirmed="up"></span> · <span class="ping ping-ci">104ms</span></div>
           </div>
           
           <div class="bars"><div class="bar nodata" data-date="2026-11-20" data-status="nodata"></div><div class="bar nodata" data-date="2026-11-21" data-status="nodata"></div><div class="bar nodata" data-date="2026-11-22" data-status="nodata"></div><div class="bar nodata" data-date="2026-11-23" data-status="nodata"></div><div class="bar nodata" data-date="2026-11-24" data-status="nodata"></div><div class="bar nodata" data-date="2026-11-25" data-status="nodata"></div><div class="bar nodata" data-date="2026-11-26" data-status="nodata"></div><div class="bar nodata" data-date="2026-11-27" data-status="nodata"></div><div class="bar nodata" data-date="2026-11-28" data-status="nodata"></div><div class="bar nodata" data-date="2026-11-29" data-status="nodata"></div><div class="bar nodata" data-date="2026-11-30" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-01" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-02" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-03" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-04" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-05" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-06" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-07" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-08" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-09" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-10" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-11" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-12" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-13" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-14" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-15" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-16" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-17" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-18" data-status="nodata"></div><div class="bar" style="background:#76ad2a" data-date="2026-12-19" data-status="up" data-pct="100" data-today="1" data-incidents="[]"></div></div>
@@ -519,7 +519,7 @@
         <div class="row">
           <div class="row-top">
             <div class="row-left"><span class="dot up"></span><span class="host">mqtt6.meshnode.my.id</span></div>
-            <div class="status up" >Aktif<span class="live-status" data-live-host="mqtt6.meshnode.my.id" data-role="replicant" data-confirmed="up"></span> · <span class="ping ping-ci">112ms</span></div>
+            <div class="status up" >Aktif<span class="live-status" data-live-host="mqtt6.meshnode.my.id" data-role="replicant" data-confirmed="up"></span> · <span class="ping ping-ci">110ms</span></div>
           </div>
           
           <div class="bars"><div class="bar nodata" data-date="2026-11-20" data-status="nodata"></div><div class="bar nodata" data-date="2026-11-21" data-status="nodata"></div><div class="bar nodata" data-date="2026-11-22" data-status="nodata"></div><div class="bar nodata" data-date="2026-11-23" data-status="nodata"></div><div class="bar nodata" data-date="2026-11-24" data-status="nodata"></div><div class="bar nodata" data-date="2026-11-25" data-status="nodata"></div><div class="bar nodata" data-date="2026-11-26" data-status="nodata"></div><div class="bar nodata" data-date="2026-11-27" data-status="nodata"></div><div class="bar nodata" data-date="2026-11-28" data-status="nodata"></div><div class="bar nodata" data-date="2026-11-29" data-status="nodata"></div><div class="bar nodata" data-date="2026-11-30" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-01" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-02" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-03" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-04" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-05" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-06" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-07" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-08" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-09" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-10" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-11" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-12" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-13" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-14" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-15" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-16" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-17" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-18" data-status="nodata"></div><div class="bar" style="background:#76ad2a" data-date="2026-12-19" data-status="up" data-pct="100" data-today="1" data-incidents="[]"></div></div>
@@ -536,14 +536,14 @@
         <div class="row">
           <div class="row-top">
             <div class="row-left"><span class="dot up"></span><span class="host">mqtt.meshnode.my.id</span></div>
-            <div class="status up" >Aktif<span class="live-status" data-live-host="mqtt.meshnode.my.id" data-role="" data-confirmed="up"></span> · <span class="ping ping-ci">118ms</span></div>
+            <div class="status up" >Aktif<span class="live-status" data-live-host="mqtt.meshnode.my.id" data-role="" data-confirmed="up"></span> · <span class="ping ping-ci">108ms</span></div>
           </div>
-          <div class="proto-line" data-proto-host="mqtt.meshnode.my.id"><span class="proto p-up">Plain 118ms</span><span class="proto p-up">TLS 1361ms</span></div>
+          <div class="proto-line" data-proto-host="mqtt.meshnode.my.id"><span class="proto p-up">Plain 108ms</span><span class="proto p-up">TLS 1185ms</span></div>
           <div class="bars"><div class="bar nodata" data-date="2026-11-20" data-status="nodata"></div><div class="bar nodata" data-date="2026-11-21" data-status="nodata"></div><div class="bar nodata" data-date="2026-11-22" data-status="nodata"></div><div class="bar nodata" data-date="2026-11-23" data-status="nodata"></div><div class="bar nodata" data-date="2026-11-24" data-status="nodata"></div><div class="bar nodata" data-date="2026-11-25" data-status="nodata"></div><div class="bar nodata" data-date="2026-11-26" data-status="nodata"></div><div class="bar nodata" data-date="2026-11-27" data-status="nodata"></div><div class="bar nodata" data-date="2026-11-28" data-status="nodata"></div><div class="bar nodata" data-date="2026-11-29" data-status="nodata"></div><div class="bar nodata" data-date="2026-11-30" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-01" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-02" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-03" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-04" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-05" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-06" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-07" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-08" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-09" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-10" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-11" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-12" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-13" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-14" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-15" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-16" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-17" data-status="nodata"></div><div class="bar nodata" data-date="2026-12-18" data-status="nodata"></div><div class="bar" style="background:#76ad2a" data-date="2026-12-19" data-status="up" data-pct="93" data-today="1" data-incidents="[]"></div></div>
           <div class="bars-caption row-caption">
             <span>30 hari lalu</span>
             <span class="caption-line"></span>
-            <span>92.86 % uptime</span>
+            <span>92.91 % uptime</span>
             <span class="caption-line"></span>
             <span>Hari ini</span>
           </div>
@@ -555,7 +555,7 @@
           <summary class="incident-summary">
             <span class="incident-chevron">▸</span>
             <span class="incident-date">2026-12-19</span>
-            <span class="incident-count">1 insiden · 1 broker terdampak</span>
+            <span class="incident-count">3 insiden · 3 broker terdampak</span>
           </summary>
           <div class="incident-rows">
             <div class="incident-host-group">
@@ -569,15 +569,39 @@
               <span class="incident-label">Koneksi Ditolak</span>
               <span class="incident-time">09:56–sekarang WIB</span>
             </div>
+            </div>
+            <div class="incident-host-group">
+              <div class="incident-host-header">
+                <span class="dot down"></span>
+                <span class="incident-host">core4.meshnode.my.id</span>
+                <span class="incident-host-count">1 down</span>
+              </div>
+              <div class="incident-row">
+              <span class="incident-icon down">✕</span>
+              <span class="incident-label">Down</span>
+              <span class="incident-time">21:09–21:13 WIB</span>
+            </div>
+            </div>
+            <div class="incident-host-group">
+              <div class="incident-host-header">
+                <span class="dot down"></span>
+                <span class="incident-host">mqtt2.meshnode.my.id</span>
+                <span class="incident-host-count">1 down</span>
+              </div>
+              <div class="incident-row">
+              <span class="incident-icon down">✕</span>
+              <span class="incident-label">Down</span>
+              <span class="incident-time">21:10–21:15 WIB</span>
+            </div>
             </div></div>
         </details></div>
     <div class="uptime-link full-history-link"><a href="incidents.html">Lihat riwayat insiden lengkap (3 bulan) →</a></div>
     <footer>
       <div class="ping-legend">
         <span><i class="lg-lxc"></i>Ping lokal (Cikarang) • <span id="local-ping-summary">memuat...</span></span>
-        <span><i class="lg-ci"></i>Ping GitHub Actions (Ashburn) • <span id="actions-ping-summary">memuat...</span></span>
+        <span><i class="lg-ci"></i>Ping GitHub Actions (San Antonio) • <span id="actions-ping-summary">memuat...</span></span>
       </div>
-      Commit 3af463a · Diperbarui 19 Des 2026, 21:10:31 WIB · <a href="https://github.com/richardvsw/mqtt-status">Sumber di GitHub</a>
+      Commit e6ffbb1 · Diperbarui 19 Des 2026, 21:20:18 WIB · <a href="https://github.com/richardvsw/mqtt-status">Sumber di GitHub</a>
     </footer>
     <div class="powered">Powered by <img src="assets/powered-by.jpg" alt="Meshtastic Indonesia" title="Meshtastic Indonesia" width="40" height="40"></div>
   </div>
@@ -757,7 +781,7 @@
       var LIVE_URL = "https://meshbot.rivi.my.id/api/public/broker-status";
       var POLL_MS = 20000;
       var LIVE_STALE_SECONDS = 150; // ~25s check interval + slack; older than this = fall back to the cron copy
-      var PAGE_GENERATED_AT = 1797689431;
+      var PAGE_GENERATED_AT = 1797690018;
       var REASON_LABEL = {
         dns_error: "DNS gagal resolve", refused: "Koneksi ditolak",
         timeout: "Timeout", mqtt_rejected: "Ditolak broker", tls_error: "Sertifikat TLS bermasalah", tls_name: "Sertifikat untuk nama lain", down: "Down"
