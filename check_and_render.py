@@ -2242,7 +2242,7 @@ html = f'''<!doctype html>
     }})();
   </script>
 <script type="module" src="assets/bg3d.js?v=4"></script>
-<script type="module" src="assets/status3d.js?v=15"></script>
+<script type="module" src="assets/status3d.js?v=18"></script>
 </body>
 </html>
 '''
