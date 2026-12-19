@@ -1578,6 +1578,10 @@ html = f'''<!doctype html>
   .banner.warn .banner-icon {{ background: var(--warn); color: #241c0d; }}
   .banner.crit {{ background: var(--crit-bg); color: var(--crit); }}
   .banner.crit .banner-icon {{ background: var(--crit); color: #250f0d; }}
+  .cluster-line {{ display: none; text-align: center; padding: .4rem 1rem; font-size: .82rem; color: var(--muted); background: var(--accent-bg); border-bottom: 1px solid var(--border-soft); }}
+  .cluster-line.show {{ display: block; }}
+  .cluster-line b {{ font-weight: 600; color: var(--text); }}
+  .cluster-line .cl-bad {{ color: var(--crit); font-weight: 600; }}
   .banner.info {{ background: var(--accent-bg); color: var(--accent); border-bottom: 1px solid var(--border-soft); }}
   .banner.info .banner-icon {{ background: var(--accent); color: #eef6ff; }}
 
@@ -1871,6 +1875,7 @@ html = f'''<!doctype html>
 </head>
 <body>
   <div class="banner {banner_class}" id="main-banner"><span class="banner-icon">{banner_icon}</span><span id="main-banner-text">{banner_text}</span></div>
+  <div class="cluster-line" id="cluster-line"></div>
   {maintenance_banner_html}
   <div class="wrap">
     <div class="titlebar">
@@ -2236,6 +2241,29 @@ html = f'''<!doctype html>
 
       tickSummaries();
       setInterval(tickSummaries, 1000);
+
+      var CLUSTER_URL = "https://meshbot.rivi.my.id/api/public/emqx-health";
+      function pollCluster() {{
+        var el = document.getElementById("cluster-line");
+        if (!el) return;
+        fetch(CLUSTER_URL, {{ cache: "no-store" }})
+          .then(function (r) {{ return r.ok ? r.json() : Promise.reject(r.status); }})
+          .then(function (d) {{
+            var age = d.checked_at ? (Date.now() / 1000 - d.checked_at) : Infinity;
+            if (age > 180 || d.nodes_running == null) {{ el.className = "cluster-line"; return; }}
+            var bad = (d.nodes_not_running || []).map(function (n) {{ return String(n.node).replace(/^emqx@/, "").replace(".meshnode.my.id", ""); }});
+            var txt = "Anggota cluster: <b>" + d.nodes_running + "/" + d.nodes_expected + "</b>";
+            if (bad.length) txt += ' \u00b7 <span class="cl-bad">' + bad.join(", ") + " keluar dari cluster</span>";
+            else txt += " \u00b7 semua node tergabung";
+            if (d.sessions != null) txt += " \u00b7 " + d.sessions + " sesi";
+            txt += " \u00b7 " + fmtAge(age);
+            el.innerHTML = txt;
+            el.className = "cluster-line show";
+          }})
+          .catch(function () {{ el.className = "cluster-line"; }});
+      }}
+      pollCluster();
+      setInterval(pollCluster, 30000);
 
       poll();
       setInterval(poll, POLL_MS);
