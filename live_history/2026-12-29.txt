@@ -1,0 +1,2 @@
+# hosts: mqtt.meshnode.my.id core1.meshnode.my.id core2.meshnode.my.id core3.meshnode.my.id core4.meshnode.my.id mqtt1.meshnode.my.id mqtt2.meshnode.my.id mqtt3.meshnode.my.id mqtt4.meshnode.my.id mqtt5.meshnode.my.id mqtt6.meshnode.my.id
+1798477250 u111 u244 u106 d0 u205 u106 u339 d0 u119 u103 u106
